@@ -13,6 +13,16 @@ set(ZLIB_LIBRARY "C:\\Users\\Violet\\vcpkg\\installed\\x64-windows\\lib\\zlib.li
 set(ZLIB_INCLUDE_DIR "C:\\Users\\Violet\\vcpkg\\installed\\x64-windows\\include")
 endif()
 
+option(YSFLIGHT_NATIVE_GLES2 "Build the Linux SDL GL2 renderer directly against EGL/GLES2" OFF)
+if(YSFLIGHT_NATIVE_GLES2)
+	if(NOT UNIX OR APPLE)
+		message(FATAL_ERROR "YSFLIGHT_NATIVE_GLES2 currently supports Linux only")
+	endif()
+	set(YSFLIGHT_USE_SDL ON CACHE BOOL "Use SDL2 window backend instead of X11/GLX" FORCE)
+	set(YS_OPENGL_VERSION "OpenGLES2")
+	add_compile_definitions(YS_USE_OPENGL_ES2)
+endif()
+
 if (MSVC)
   add_compile_definitions(
     _CRT_SECURE_CPP_OVERLOAD_STANDARD_NAMES
@@ -58,7 +68,9 @@ add_subdirectory(ysjoystick/src)
 set(ysflight_filename_INCLUDE_DIR ${ysflight_filename_INCLUDE_DIR} PARENT_SCOPE)
 
 add_subdirectory(graphics/common)
-add_subdirectory(graphics/gl)
+if(NOT YSFLIGHT_NATIVE_GLES2)
+	add_subdirectory(graphics/gl)
+endif()
 add_subdirectory(graphics/gl2.0)
 add_subdirectory(graphics/null)
 
@@ -97,4 +109,6 @@ add_subdirectory(gui)
 
 add_subdirectory(main)
 add_subdirectory(main_consvr)
-add_subdirectory(main_demoOnly)
+if(NOT YSFLIGHT_NATIVE_GLES2)
+	add_subdirectory(main_demoOnly)
+endif()

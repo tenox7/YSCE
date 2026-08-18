@@ -130,20 +130,13 @@ void FsField::DrawVisual(const YsMatrix4x4& viewMat, const YsMatrix4x4& projMat,
 {
 	auto& commonTexture = FsCommonTexture::GetCommonTexture();
 
-	if (useOpenGlGroundTexture == YSTRUE)
-	{
-		commonTexture.LoadGroundTileTexture();
-	}
-	else
-	{
-		commonTexture.UnloadGroundTileTexture();
-	}
-
+	(void)useOpenGlGroundTexture;
+	commonTexture.LoadGroundTileTexture();
 	commonTexture.LoadRunwayLightTexture();
-	
-	YsScenery::commonGroundTexHd = commonTexture.GetGroundTileTextureHd();
-	YsScenery::commonTexManPtr = &commonTexture.GetTextureManager();
-	YsScenery::commonRunwayLightTexHd = commonTexture.GetRunwayLightTextureHd();
+
+	YsScenery::commonTexManPtr=&commonTexture.GetTextureManager();
+	YsScenery::commonGroundTexHd=commonTexture.GetGroundTileTextureHd();
+	YsScenery::commonRunwayLightTexHd=commonTexture.GetRunwayLightTextureHd();
 
 	if (fld != NULL)
 	{

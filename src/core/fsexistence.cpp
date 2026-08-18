@@ -674,6 +674,17 @@ void FsAdjustPrecisionOfFlightRecord(FsRecord <T> *rec,const double &precPos,con
 
 
 // Implementation //////////////////////////////////////////
+static YSBOOL FsUseVisualPreparationCache(void)
+{
+	static int enabled=-1;
+	if(0>enabled)
+	{
+		const char *env=getenv("YS_DNM_PREP_CACHE");
+		enabled=(NULL==env || 0!=atoi(env));
+	}
+	return (0!=enabled ? YSTRUE : YSFALSE);
+}
+
 FsAirplane::FsAirplane()
 {
 	instPanel=NULL;
@@ -702,6 +713,8 @@ void FsAirplane::CopyFrom(const FsAirplane &from)
 {
 	CleanUp();
 	FsExistence::CopyFrom(from);
+	visualPreparationSerial[0]=0;
+	visualPreparationSerial[1]=0;
 
 	airTrafficInfo=from.airTrafficInfo;
 
@@ -737,6 +750,8 @@ FSEXISTENCETYPE FsAirplane::GetType(void) const
 void FsAirplane::Initialize(void)
 {
 	FsExistence::Initialize();
+	visualPreparationSerial[0]=0;
+	visualPreparationSerial[1]=0;
 
 	rec=NULL;
 	isPlayingRecord=YSFALSE;
@@ -1339,22 +1354,45 @@ void FsAirplane::AddSolidSmokeLid(
 }
 
 
-void FsAirplane::Draw(
-    int levelOfDetail,
-    const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projMat,const YsVec3 &/*viewPoint*/,
-    unsigned int drawFlag,
-    const double &/*ctime*/) const
+void FsAirplane::PrepareVisual(
+    int levelOfDetail,const YsVec3 &,const double &,
+    unsigned long long preparationSerial) const
 {
+	const int cacheIdx=(1<=levelOfDetail ? 1 : 0);
+	if(YSTRUE==FsUseVisualPreparationCache() &&
+	   0!=preparationSerial && visualPreparationSerial[cacheIdx]==preparationSerial)
+	{
+		return;
+	}
+
 	if(levelOfDetail>=1 && lod!=nullptr)
 	{
 		prop.SetupVisual(lod);
 		lod.SetUpSpecialRenderingRequirement();
-		lod.Draw(viewTfm,projMat,GetPosition(),GetAttitude(),drawFlag);
 	}
 	else if(vis!=nullptr)
 	{
 		prop.SetupVisual(vis);
 		vis.SetUpSpecialRenderingRequirement();
+	}
+
+	if(0!=preparationSerial)
+	{
+		visualPreparationSerial[cacheIdx]=preparationSerial;
+	}
+}
+
+void FsAirplane::DrawPrepared(
+    int levelOfDetail,
+    const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projMat,
+    unsigned int drawFlag) const
+{
+	if(levelOfDetail>=1 && lod!=nullptr)
+	{
+		lod.Draw(viewTfm,projMat,GetPosition(),GetAttitude(),drawFlag);
+	}
+	else if(vis!=nullptr)
+	{
 		vis.Draw(viewTfm,projMat,GetPosition(),GetAttitude(),drawFlag);
 	}
 	else
@@ -1363,9 +1401,31 @@ void FsAirplane::Draw(
 	}
 }
 
+void FsAirplane::Draw(
+    int levelOfDetail,
+    const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projMat,const YsVec3 &viewPoint,
+    unsigned int drawFlag,
+    const double &ctime) const
+{
+	PrepareVisual(levelOfDetail,viewPoint,ctime,0);
+	DrawPrepared(levelOfDetail,viewTfm,projMat,drawFlag);
+}
+
 void FsAirplane::DrawShadow
     (const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projTfm,const YsMatrix4x4 &projPlnTfm) const
 {
+	DrawShadowPrepared(0,viewTfm,projTfm,projPlnTfm);
+}
+
+void FsAirplane::DrawShadowPrepared(
+    int levelOfDetail,
+    const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projTfm,const YsMatrix4x4 &projPlnTfm) const
+{
+	if(1<=levelOfDetail && lod!=nullptr)
+	{
+		lod.DrawShadow(viewTfm,projTfm,GetPosition(),GetAttitude(),projPlnTfm);
+	}
+	else
 	if(vis!=nullptr)
 	{
 		vis.DrawShadow(viewTfm,projTfm,GetPosition(),GetAttitude(),projPlnTfm);
@@ -2518,6 +2578,8 @@ FsGround::FsGround()
 FsGround::FsGround(const FsGround &from)
 {
 	*this=from;
+	visualPreparationSerial[0]=0;
+	visualPreparationSerial[1]=0;
 	SetProperty(from.Prop());
 }
 
@@ -2534,6 +2596,8 @@ FSEXISTENCETYPE FsGround::GetType(void) const
 void FsGround::Initialize(void)
 {
 	FsExistence::Initialize();
+	visualPreparationSerial[0]=0;
+	visualPreparationSerial[1]=0;
 
 	ClearAutoDrive();
 
@@ -2587,29 +2651,74 @@ void FsGround::GetWhereToAim(YsVec3 &trgPos) const
 	}
 }
 
+void FsGround::PrepareVisual(
+    int levelOfDetail,const YsVec3 &viewPos,const double &ctime,
+    unsigned long long preparationSerial) const
+{
+	const int cacheIdx=(1<=levelOfDetail ? 1 : 0);
+	if(YSTRUE==FsUseVisualPreparationCache() &&
+	   0!=preparationSerial && visualPreparationSerial[cacheIdx]==preparationSerial)
+	{
+		return;
+	}
+
+	if(levelOfDetail>=1 && lod!=nullptr)
+	{
+		prop.SetupVisual(lod,viewPos,ctime);
+		lod.SetUpSpecialRenderingRequirement();
+	}
+	else if(vis!=nullptr)
+	{
+		prop.SetupVisual(vis,viewPos,ctime);
+		vis.SetUpSpecialRenderingRequirement();
+	}
+
+	if(0!=preparationSerial)
+	{
+		visualPreparationSerial[cacheIdx]=preparationSerial;
+	}
+}
+
+void FsGround::DrawPrepared(
+    int levelOfDetail,
+    const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projTfm,
+    unsigned int drawFlag) const
+{
+	if(levelOfDetail>=1 && lod!=nullptr)
+	{
+		lod.Draw(viewTfm,projTfm,GetPosition(),GetAttitude(),drawFlag);
+	}
+	else if(vis!=nullptr)
+	{
+		vis.Draw(viewTfm,projTfm,GetPosition(),GetAttitude(),drawFlag);
+	}
+}
+
 void FsGround::Draw
     (int levelOfDetail,
 	 const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projTfm,const YsVec3 &viewPos,
 	 unsigned int drawFlag,
 	 const double &ctime) const
 {
-	if(levelOfDetail>=1 && lod!=nullptr)
-	{
-		prop.SetupVisual(lod,viewPos,ctime);
-		lod.SetUpSpecialRenderingRequirement();
-		lod.Draw(viewTfm,projTfm,GetPosition(),GetAttitude(),drawFlag);
-	}
-	else if(vis!=nullptr)
-	{
-		prop.SetupVisual(vis,viewPos,ctime);
-		vis.SetUpSpecialRenderingRequirement();
-		vis.Draw(viewTfm,projTfm,GetPosition(),GetAttitude(),drawFlag);
-	}
+	PrepareVisual(levelOfDetail,viewPos,ctime,0);
+	DrawPrepared(levelOfDetail,viewTfm,projTfm,drawFlag);
 }
 
 void FsGround::DrawShadow
     (const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projTfm,const YsMatrix4x4 &projPlnTfm) const
 {
+	DrawShadowPrepared(0,viewTfm,projTfm,projPlnTfm);
+}
+
+void FsGround::DrawShadowPrepared(
+    int levelOfDetail,
+    const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &projTfm,const YsMatrix4x4 &projPlnTfm) const
+{
+	if(1<=levelOfDetail && lod!=nullptr)
+	{
+		lod.DrawShadow(viewTfm,projTfm,GetPosition(),GetAttitude(),projPlnTfm);
+	}
+	else
 	if(vis!=nullptr)
 	{
 		vis.DrawShadow(viewTfm,projTfm,GetPosition(),GetAttitude(),projPlnTfm);

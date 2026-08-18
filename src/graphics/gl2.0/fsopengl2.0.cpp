@@ -26,10 +26,6 @@
 #include <windows.h>
 #endif
 
-int lastWindowWidth = 0;
-int lastWindowHeight = 0;
-YsBitmap* titleBmp = new YsBitmap();
-
 // #define YSOGLERRORCHECK
 
 extern const char *FsProgramTitle;  // Defined in fsmain.cpp
@@ -276,10 +272,6 @@ void FsInitializeOpenGL(void)
 	// glEnable(GL_POLYGON_OFFSET_FILL);
 	// glPolygonOffset(1,1);
 
-	int sampleBuffers;
-	glGetIntegerv(GL_SAMPLE_BUFFERS_ARB, &sampleBuffers);
-	printf("SAMPLE_BUFFERS_ARB = %d\n", sampleBuffers);
-
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
 
@@ -287,13 +279,29 @@ void FsInitializeOpenGL(void)
 	glEnable(GL_STENCIL_TEST);
 	glStencilFunc(GL_ALWAYS,0,0);
 
-	glEnable(GL_MULTISAMPLE);
-	glHint(GL_MULTISAMPLE_FILTER_HINT_NV, GL_NICEST);
+	if(NULL!=getenv("YSGL_GLINFO"))
+	{
+		GLint depthBits=0,stencilBits=0;
+		glGetIntegerv(GL_DEPTH_BITS,&depthBits);
+		glGetIntegerv(GL_STENCIL_BITS,&stencilBits);
+		fprintf(stderr,"YSGLINFO depth=%d stencil=%d\n",(int)depthBits,(int)stencilBits);
+	}
 
 	YsGLSLCreateSharedRenderer();
 	YsGLSLSetShared3DRendererAlphaCutOff(0.02f);
 
-	YsGLSLSetPerPixRendering(YSTRUE); 
+	// Per-pixel shading runs the whole lighting model for every fragment.  On the Mali-G31
+	// in the R36S that makes the renderer fragment-bound long before it runs out of draw
+	// calls, so the GLES2 build shades per vertex instead.  YSGL_PERPIX overrides it.
+	YSBOOL perPix=YSTRUE;
+#ifdef YS_GL_ES2
+	perPix=YSFALSE;
+#endif
+	if(const char *env=getenv("YSGL_PERPIX"))
+	{
+		perPix=(0!=atoi(env) ? YSTRUE : YSFALSE);
+	}
+	YsGLSLSetPerPixRendering(perPix);
 	YsGLSLSetShared3DRendererSpecularExponent(600.0f);
 
 	YsGLSLCreateSharedBitmapFontRenderer();
@@ -602,6 +610,9 @@ void FsEnableShadowMap(
     const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &shadowProjTfm,const YsMatrix4x4 &shadowViewTfm,
     int samplerIdent,int shadowMapIdent)
 {
+	// Only the per-pixel program samples shadow maps (clouds/explosions).  Pushing
+	// these uniforms through every light-capable renderer, including the opaque
+	// per-vertex scenery program, crashed Mali-G31 during the first map-cache draw.
 	YsGLSLShaded3DRenderer renderer;
 
 	YsMatrix4x4 viewInv;
@@ -1074,32 +1085,12 @@ void FsDrawTitleBmp(const YsBitmap &bmp,YSBOOL tile)
 	glGenTextures(1,texId);
 
 	int x,y;
-	int bmpWid=bmp.GetWidth();
-	int bmpHei=bmp.GetHeight();
+	const int bmpWid=bmp.GetWidth();
+	const int bmpHei=bmp.GetHeight();
+	const unsigned char *bmpPtr=bmp.GetRGBABitmapPointer();
 
-
-	
-	const unsigned char* bmpPtr;
 	int wid,hei;
 	FsGetWindowSize(wid,hei);
-
-	//only scale img if window size changes
-	if (wid != lastWindowWidth || hei != lastWindowHeight)
-	{
-		//cache window dimensions
-		lastWindowWidth = wid;
-		lastWindowHeight = hei;
-
-		float xScale = (float)wid / (float)bmpWid;
-		float yScale = (float)hei / (float)bmpHei;
-		float scale = (xScale > yScale ? xScale : yScale); //Scale the image to fit the window
-
-		titleBmp->ScaleCopy(bmpWid * scale, bmpHei * scale, bmp);
-	}
-
-	bmpPtr = titleBmp->GetRGBABitmapPointer();
-	bmpWid = titleBmp->GetWidth();
-	bmpHei = titleBmp->GetHeight();
 
 	GLenum prevActiveTexture;
 	GLuint prevBinding2d;
@@ -1125,7 +1116,7 @@ void FsDrawTitleBmp(const YsBitmap &bmp,YSBOOL tile)
 	}
 	else
 	{
-		YsGLSLRenderTexture2D(renderer,0,hei-1,YSGLSL_HALIGN_LEFT,YSGLSL_VALIGN_BOTTOM,bmpWid,bmpHei,texId[0]);
+		YsGLSLRenderTexture2D(renderer,wid-bmpWid,hei-1,YSGLSL_HALIGN_LEFT,YSGLSL_VALIGN_BOTTOM,bmpWid,bmpHei,texId[0]);
 	}
 
 	glBindTexture(GL_TEXTURE_2D,prevBinding2d);

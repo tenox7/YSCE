@@ -87,6 +87,7 @@ public:
 	    const double &elv,const double &elvTrim,const double &ail,const double &rud);
 	void DrawElevatorTrim(
 	    const double &x0,const double &y0,const double &wid,const double &hei,const double elvTrim);
+	void DrawAutoTrim(const double &x0,const double &y0,const double &fontWid,const double &fontHei);
 
 	void DrawAttitude(
 	    const double &rad,const double &lng,const double &fontWid,const double &fontHei,

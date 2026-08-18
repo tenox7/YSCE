@@ -1,5 +1,6 @@
 #include <ysport.h>
 #include <fsdef.h>
+#include <stdlib.h>
 #include "fstexturemanager.h"
 
 YsTextureManager::TexHandle fsGroundTileTexHd=nullptr;
@@ -128,13 +129,25 @@ const YsTextureManager::Unit *FsCommonTexture::GetParticleSpriteTexture(void) co
 
 YSRESULT FsCommonTexture::ReadyShadowMap(void)
 {
-	for(YSSIZE_T idx=0; idx<MAX_NUM_SHADOWMAP; ++idx)
+	const YSSIZE_T nShadowMap=GetMaxNumShadowMap();
+	int shadowMapSize=1024;
+	if(const char *env=getenv("YS_SHADOW_MAP_SIZE"))
+	{
+		shadowMapSize=atoi(env);
+		if(shadowMapSize!=512 && shadowMapSize!=1024 && shadowMapSize!=2048)
+		{
+			shadowMapSize=1024;
+		}
+	}
+
+	for(YSSIZE_T idx=0; idx<nShadowMap; ++idx)
 	{
 		YsString texName="ShadowMap";
 		texName.Append('0'+idx);
 		if(nullptr==ShadowMapTexHd[idx])
 		{
-			ShadowMapTexHd[idx]=texMan.AddShadowMapTexture(texName,YsTextureManager::FOM_RAW_Z,2048,2048);
+			ShadowMapTexHd[idx]=texMan.AddShadowMapTexture(
+			    texName,YsTextureManager::FOM_RAW_Z,shadowMapSize,shadowMapSize);
 		}
 		if(nullptr!=ShadowMapTexHd[idx] && YSTRUE!=texMan.IsReady(ShadowMapTexHd[idx]))
 		{
@@ -150,7 +163,12 @@ YSRESULT FsCommonTexture::ReadyShadowMap(void)
 
 YSSIZE_T FsCommonTexture::GetMaxNumShadowMap(void) const
 {
-	return MAX_NUM_SHADOWMAP;
+	int nShadowMap=1;
+	if(const char *env=getenv("YS_SHADOW_CASCADES"))
+	{
+		nShadowMap=atoi(env);
+	}
+	return YsBound(nShadowMap,1,(int)MAX_NUM_SHADOWMAP);
 }
 
 const YsTextureManager::Unit *FsCommonTexture::GetShadowMapTexture(YSSIZE_T shadowMapIdx) const

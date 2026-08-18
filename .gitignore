@@ -1,5 +1,6 @@
 build
 .vs
+build-*
 .vscode
 CMakeSettings.json
 runtime/ys_timestamp.txt
