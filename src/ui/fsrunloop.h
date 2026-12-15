@@ -12,6 +12,10 @@
 #include "fscmdparaminfo.h"
 #include "fssimulation.h"
 
+//#include "YsClock.h"
+#include "FsTime.h"
+
+
 ////////////////////////////////////////////////////////////
 
 class FsShowLandingPracticeInfo
@@ -49,6 +53,11 @@ public:
 class FsRunLoop
 {
 public:
+	YsClock *programClock{};
+	YsClock *loadingClock{};
+	YsClock *worldClock{};
+	class FsTime *fstime;
+
 	enum INITIALIZATION_STAGE
 	{
 		INIT_STARTED

@@ -86,6 +86,7 @@ add_library(${TARGET_NAME}
 	"../gamemode/fssimextension_intercept.h"
 	"../gamemode/fssimextension_closeairsupport.h"
 	"../gamemode/fssimextension_groundtoair.h"
+	"YsClock.h" "YsClock.cpp" "FsTime.h" "FsTime.cpp"
 )
 target_include_directories(${TARGET_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${TARGET_NAME} 
