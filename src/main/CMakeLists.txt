@@ -528,7 +528,7 @@ elseif(APPLE)
 	set_target_properties(ysflight${BITNESS}_gl1 PROPERTIES MACOSX_BUNDLE_BUNDLE_NAME ysflight)
 	set_target_properties(ysflight${BITNESS}_gl1 PROPERTIES MACOSX_BUNDLE_ICON_FILE APPL.icns)
 	set_target_properties(ysflight${BITNESS}_gl1 PROPERTIES MACOSX_BUNDLE_INFO_STRING "YS Flight Simulator")
-	set_target_properties(ysflight${BITNESS}_gl1 PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER com.YSFLIGHT.YsFlightSimulator)
+	set_target_properties(ysflight${BITNESS}_gl1 PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER com.YSFLIGHT.YsFlightSimulator.gl1)
 	set_target_properties(ysflight${BITNESS}_gl1 PROPERTIES MACOSX_BUNDLE_LONG_VERSION_STRING 20141222)
 	set_target_properties(ysflight${BITNESS}_gl1 PROPERTIES MACOSX_BUNDLE_SHORT_VERSION_STRING 20141222)
 	set_target_properties(ysflight${BITNESS}_gl1 PROPERTIES MACOSX_BUNDLE_BUNDLE_VERSION 20141222)
@@ -552,7 +552,7 @@ elseif(APPLE)
 	set_target_properties(ysflight${BITNESS}_gl2 PROPERTIES MACOSX_BUNDLE_BUNDLE_NAME ysflight)
 	set_target_properties(ysflight${BITNESS}_gl2 PROPERTIES MACOSX_BUNDLE_ICON_FILE APPL.icns)
 	set_target_properties(ysflight${BITNESS}_gl2 PROPERTIES MACOSX_BUNDLE_INFO_STRING "YS Flight Simulator")
-	set_target_properties(ysflight${BITNESS}_gl2 PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER com.YSFLIGHT.YsFlightSimulator)
+	set_target_properties(ysflight${BITNESS}_gl2 PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER com.YSFLIGHT.YsFlightSimulator.gl2)
 	set_target_properties(ysflight${BITNESS}_gl2 PROPERTIES MACOSX_BUNDLE_LONG_VERSION_STRING 20141222)
 	set_target_properties(ysflight${BITNESS}_gl2 PROPERTIES MACOSX_BUNDLE_SHORT_VERSION_STRING 20141222)
 	set_target_properties(ysflight${BITNESS}_gl2 PROPERTIES MACOSX_BUNDLE_BUNDLE_VERSION 20141222)
@@ -628,36 +628,20 @@ foreach(ONE_TARGET ${TARGET_NAME})
 endforeach(ONE_TARGET)
 
 if(APPLE)
+	# make dmg  -> build/main/YSFlightCE.dmg
+	# Signing/notarization: see scripts/macos/package_dmg.sh (MACOS_SIGN_IDENTITY, MACOS_NOTARY_PROFILE).
 	set(DMG_APPS "")
-	set(DMG_SIGN_CMDS "")
 	foreach(ONE_TARGET ${TARGET_NAME})
 		list(APPEND DMG_APPS "${CMAKE_CURRENT_BINARY_DIR}/${ONE_TARGET}.app")
 	endforeach()
+	set(DMG_FILE "${CMAKE_CURRENT_BINARY_DIR}/YSFlightCE.dmg")
 
 	add_custom_target(dmg
 		DEPENDS ${TARGET_NAME}
-		COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/dmg_temp" "${CMAKE_CURRENT_BINARY_DIR}/YSFLIGHT.dmg"
-		COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/dmg_temp"
+		COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/macos/package_dmg.sh" "${DMG_FILE}" "YSFlight CE" ${DMG_APPS}
 		COMMENT "Creating signed DMG..."
+		VERBATIM
 	)
 
-	foreach(ONE_TARGET ${TARGET_NAME})
-		add_custom_command(TARGET dmg POST_BUILD
-			COMMAND find "${CMAKE_CURRENT_BINARY_DIR}/${ONE_TARGET}.app" -name "*.dylib" -exec codesign --force --sign - {} +
-			COMMAND codesign --force --sign - "${CMAKE_CURRENT_BINARY_DIR}/${ONE_TARGET}.app"
-			COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_BINARY_DIR}/${ONE_TARGET}.app" "${CMAKE_CURRENT_BINARY_DIR}/dmg_temp/${ONE_TARGET}.app"
-		)
-	endforeach()
-
-	add_custom_command(TARGET dmg POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E create_symlink /Applications "${CMAKE_CURRENT_BINARY_DIR}/dmg_temp/Applications"
-		COMMAND hdiutil create -volname YSFLIGHT -srcfolder "${CMAKE_CURRENT_BINARY_DIR}/dmg_temp" -ov -format UDZO "${CMAKE_CURRENT_BINARY_DIR}/YSFLIGHT.dmg"
-		COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/dmg_temp"
-	)
-
-	set_property(DIRECTORY APPEND PROPERTY ADDITIONAL_CLEAN_FILES
-		"${CMAKE_CURRENT_BINARY_DIR}/YSFLIGHT.dmg"
-		"${CMAKE_CURRENT_BINARY_DIR}/dmg_temp"
-		${DMG_APPS}
-	)
+	set_property(DIRECTORY APPEND PROPERTY ADDITIONAL_CLEAN_FILES "${DMG_FILE}")
 endif()
