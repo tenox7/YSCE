@@ -1,6 +1,5 @@
 #pragma once
 #include <time.h>
-#include <windows.h>
 #include <ysclass.h>
 #include <ysclass11.h>
 #include "YsClock.h"

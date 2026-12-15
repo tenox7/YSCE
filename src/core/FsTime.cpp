@@ -1,4 +1,12 @@
 #include "FsTime.h"
+#include <chrono>
+
+// Portable replacement for Win32 FsTimeRawTick(): monotonic microseconds.
+static long long int FsTimeRawTick(void)
+{
+	using namespace std::chrono;
+	return (long long int)duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
+}
 
 FsTime::FsTime() : clockList(FsClockAllocator)
 {
@@ -10,7 +18,7 @@ FsTime::FsTime() : clockList(FsClockAllocator)
 
 void FsTime::InitializeTime()
 {
-	currentRawTime = GetTickCount();
+	currentRawTime = FsTimeRawTick();
 	rawTimeOverflow = 0;
 	currentRealTime = 0.0;
 	realTimeStep = 0.0;
@@ -25,17 +33,13 @@ void FsTime::MakeMeAFuckingTimeHolder(FsTime *holder)
 
 void FsTime::UpdateCurrentRawTime(void)
 {
-	long long int tickCount = GetTickCount();
+	long long int tickCount = FsTimeRawTick();
 
 	if (timeInitialized != YSTRUE)
 	{
 		InitializeTime();
 	}
 
-	if (tickCount < currentRawTime) // Underflow.  49.7 days have passed.
-	{
-		rawTimeOverflow += 0x100000000LL;
-	}
 	currentRawTime = tickCount;
 }
 
@@ -49,7 +53,7 @@ void FsTime::UpdateRealTime()
 
 	double prev = currentRealTime;
 	UpdateCurrentRawTime();
-	currentRealTime = GetCurrentRawTime() / 1000.0;
+	currentRealTime = GetCurrentRawTime() / 1000000.0;
 	realTimeStep = currentRealTime - prev;
 }
 
@@ -104,7 +108,7 @@ void FsTime::IncrementThisClock(YsClock& clk)
 		clk.endTime = GetRealTime();
 		clk.elapsedTime = clk.endTime - clk.startTime;
 		clk.currTime = clk.endTime;
-		clk.state == YsClock::CLOCKSTATE::STOPPED;
+		clk.state = YsClock::CLOCKSTATE::STOPPED;
 		break;
 
 	case YsClock::CLOCKSTATE::RESET:
@@ -139,7 +143,7 @@ YSBOOL FsTime::CompareClocks(YsClock clk1, YsClock clk2)
 	{
 		return YSTRUE;
 	}
-	YSFALSE;
+	return YSFALSE;
 }
 
 //--------------------------------------
