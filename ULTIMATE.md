@@ -46,6 +46,7 @@ Without `MACOS_SIGN_IDENTITY` the DMG is ad-hoc signed. CI uses secrets
 | Skipper PR #54 | Accept 2015+ client versions |
 | Skipper `high-g-sound-effects` | Over-G breathing alarm (+ macOS / Linux mapping, precedence fix) |
 | iateacake PR #113, `implement-artifact-upload` | CI: Windows build + artifacts (now also Linux, macOS DMG, tag releases) |
+| adyoull/riscos-ysflight | Missing includes, unaligned network floats (ARM), quiet formation AP, optional server list `-DYS_NO_SERVER_LIST=ON` |
 | this branch | Xcode 26 / CMake 4 fixes, python3, system curl fallback, signing + notarization script |
 
 ## Included (ysce_public)
@@ -58,12 +59,14 @@ Without `MACOS_SIGN_IDENTITY` the DMG is ad-hoc signed. CI uses secrets
 | upstream `renderer-improvements` | Threaded polygon-buffer rebuild (clang fix added) |
 | upstream `public---joystick-no-lines` | PR #10 |
 | Skipper fork | nownd sub-second timer |
+| adyoull/riscos-ysflight | Binary STL unaligned float fix |
 | this branch | CMake 3.5 minimum, clang 17 fixes |
 
 ## Not included
 
 | Source | Why |
 |---|---|
+| upstream `flare-rebalance` (2023) | Clashes with 2026 weapon rewrite; port of missile seeker/guidance part stopped by a safety check. Merge by hand if wanted |
 | upstream `file-reorganize`, `function-reorganize` | Pure source move + WIP refactor; author notes "OGL2 startup broke" |
 | ysce_public `ysarray-vector-port` | WIP, does not compile |
 | Skipper `Contrails` | Prototype: draws only with smoke on, prints every frame |
