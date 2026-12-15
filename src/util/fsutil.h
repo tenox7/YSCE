@@ -74,5 +74,35 @@ YSRESULT FsGetAtt3(YsAtt3 &att,YSSIZE_T ac,const YsString av[]);
 YSRESULT FsGetWeaponOfChoice(FSWEAPONTYPE &woc,const char str[]);
 YSRESULT FsGetJoulePerSecond(double &power,const char in[]);
 
+class StockCheck
+{
+private:
+public:
+	StockCheck();
+	int nSojiAir = 87; //zero indexed
+	int nSojiGnd = 107;
+	int nSojiSce = 17;
+	int nYsceAir = 4;
+	int nYsceGnd = 4;
+	int nYsceSce = 2;
+	static const char *const sojiAirList[];
+	static const char *const sojiGndList[];
+	static const char *const sojiSceList[];
+	static const char *const ysceAirList[];
+	static const char *const ysceGndList[];
+	static const char *const ysceSceList[];
+	YSBOOL FsCheckIfSojiStock(const char in[]);
+	int FsCheckIfSojiAir(const char in[]);
+	int FsCheckIfSojiGnd(const char in[]);
+	int FsCheckIfSojiSce(const char in[]);
+	YSBOOL FsAddTagIfSojiAir(const char in[], YsString &out);
+	YSBOOL FsAddTagIfSojiGnd(const char in[], YsString &out);
+	YSBOOL FsAddTagIfSojiSce(const char in[], YsString &out);
+	YSBOOL FsRemoveTagIfSojiAir(const char in[], YsString &out);
+	YSBOOL FsRemoveTagIfSojiGnd(const char in[], YsString &out);
+	YSBOOL FsRemoveTagIfSojiSce(const char in[], YsString &out);
+	int FsFindNextStockAir(int idx, YsString &out);
+	int FsFindNextStockGnd(int idx, YsString &out);
+};
 /* } */
 #endif

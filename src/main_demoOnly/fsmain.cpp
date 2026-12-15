@@ -131,7 +131,7 @@ FsLazyWindowApplication::FsLazyWindowApplication()
 
 
 
-	if(YsFileExist("misc/aim9.srf")!=YSTRUE)                                    // 2005/03/14 CWD test
+	if(YsFileExist("weapon/aim9.srf")!=YSTRUE)                                    // 2005/03/14 CWD test
 	{                                                                           // 2005/03/14
 		char fil[512],pth[512];                                                 // 2005/03/14
 		YsSeparatePathFile(pth,fil,av[0]);                                      // 2005/03/14
@@ -438,10 +438,6 @@ YSBOOL FsLazyWindowApplication::StepByStepInitialization(void)
 			YsWString fn;
 			YsString cStr;
 
-			YsUnicodeToSystemEncoding(cStr,FsGetVoteYsflightFile());
-			YsPrintf("Removing %s\n",cStr.Txt());
-			YsFileIO::Remove(FsGetVoteYsflightFile());
-
 			for(i=0; NULL!=FsGetFirstStartFile(fn,i); i++)
 			{
 				YsUnicodeToSystemEncoding(cStr,fn);
@@ -558,21 +554,6 @@ YSBOOL FsLazyWindowApplication::StepByStepInitialization(void)
 				failedToRecordFirstLaunchDlg->BindCloseModalCallBack(&FsGuiMainCanvas::PopRunModeWhenLastModalDialogIsClosed,mainCanvasPtr);
 				canvasPtr->AppendModalDialog(failedToRecordFirstLaunchDlg);
 			}
-		}
-
-		if(YSTRUE==firstStart)
-		{
-			auto firstLaunchDialog=FsGuiDialog::CreateSelfDestructiveDialog<FsGuiFirstDialogClass>();
-			firstLaunchDialog->Initialize();
-			firstLaunchDialog->Make(0);
-			firstLaunchDialog->BindCloseModalCallBack(&FsGuiMainCanvas::PopRunModeWhenLastModalDialogIsClosed,mainCanvasPtr);
-			canvasPtr->AppendModalDialog(firstLaunchDialog);
-
-			auto supportYsflightDlg=FsGuiDialog::CreateSelfDestructiveDialog<FsGuiSupportYsflightDialogClass>();
-			supportYsflightDlg->Initialize();
-			supportYsflightDlg->Make(firstStart,0);
-			supportYsflightDlg->BindCloseModalCallBack(&FsGuiMainCanvas::PopRunModeWhenLastModalDialogIsClosed,mainCanvasPtr);
-			canvasPtr->AppendModalDialog(supportYsflightDlg);
 		}
 
 		if(fscp.autoExit==YSTRUE &&
@@ -747,36 +728,36 @@ static FsLazyWindowApplication *appPtr=nullptr;
 void FsHelpGeneralHelpEnglish(void)
 {
 #ifdef WIN32
-	YsOpenURL("document\\english.html");
+	YsOpenURL("utility\\tutorial\\english.html");
 #else
-	YsOpenURL("document/english.html");
+	YsOpenURL("utility/tutorial/english.html");
 #endif
 }
 
 void FsHelpControlEnglish(void)
 {
 #ifdef WIN32
-	YsOpenURL("document\\control.html");
+	YsOpenURL("utility\\tutorial\\control.html");
 #else
-	YsOpenURL("document/control.html");
+	YsOpenURL("utility/tutorial/control.html");
 #endif
 }
 
 void FsHelpGeneralHelpJapanese(void)
 {
 #ifdef WIN32
-	YsOpenURL("document\\japanese.html");
+	YsOpenURL("utility\\tutorial\\japanese.html");
 #else
-	YsOpenURL("document/japanese.html");
+	YsOpenURL("utility/tutorial/japanese.html");
 #endif
 }
 
 void FsHelpControlJapanese(void)
 {
 #ifdef WIN32
-	YsOpenURL("document\\controlj.html");
+	YsOpenURL("utility\\tutorial\\controlj.html");
 #else
-	YsOpenURL("document/controlj.html");
+	YsOpenURL("utility/tutorial/controlj.html");
 #endif
 }
 

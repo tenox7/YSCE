@@ -632,3 +632,423 @@ double FsGetRandomBetween(double min, double max)
 	return (random * range) + min;
 }
 
+////////////////////////////////////////////////////////////
+
+StockCheck::StockCheck()
+{
+}
+
+const char *const StockCheck::sojiAirList[] =
+{
+	"[SOJI]A-4_SKYHAWK",
+	"[SOJI]A-6_INTRUDER",
+	"[SOJI]A6M5_ZERO",
+	"[SOJI]A-10A_THUNDERBOLT2",
+	"[SOJI]AIRBUS300",
+	"[SOJI]AIRBUS320",
+	"[SOJI]AH-1_COBRA",
+	"[SOJI]AH-64_APACHE",
+	"[SOJI]ALPHAJET",
+	"[SOJI]AMX",
+	"[SOJI]AV-8B_HARRIER",
+	"[SOJI]B-2_SPIRIT",
+	"[SOJI]B-29_SUPERFORTRESS",
+	"[SOJI]B-52_STRATOFORTRESS",
+	"[SOJI]B737",
+	"[SOJI]B747",
+	"[SOJI]B767",
+	"[SOJI]B777",
+	"[SOJI]C-130_HERCULES",
+	"[SOJI]CESSNA_172R",
+	"[SOJI]CONCORDE",
+	"[SOJI]DRAKEN",
+	"[SOJI]E-2C_HAWKEYE",
+	"[SOJI]EA-6B_PROWLER",
+	"[SOJI]DIAMOND_ECLIPSE",
+	"[SOJI]EUROFIGHTER_TYPHOON",
+	"[SOJI]F-1",
+	"[SOJI]F-2",
+	"[SOJI]F-4E_PHANTOM",
+	"[SOJI]F-4EJ_PHANTOM",
+	"[SOJI]F-5_TIGER2",
+	"[SOJI]F-14_TOMCAT",
+	"[SOJI]F-15C_EAGLE",
+	"[SOJI]F-15D_EAGLE",
+	"[SOJI]F-15DJ_EAGLE",
+	"[SOJI]F-15DJ_EAGLE_CHAIRO",
+	"[SOJI]F-15DJ_EAGLE_KURO",
+	"[SOJI]F-15DJ_EAGLE_MADARA",
+	"[SOJI]F-15DJ_EAGLE_MIDORI",
+	"[SOJI]F-15DJ_EAGLE_NAKAAO",
+	"[SOJI]F-15DJ_EAGLE_SOTOAO",
+	"[SOJI]F-15DJ_EAGLE_SOTOMIDORI",
+	"[SOJI]F-15J_EAGLE",
+	"[SOJI]F-16C_FIGHTINGFALCON",
+	"[SOJI]F-16C_THUNDERBIRDS",
+	"[SOJI]F-18C_HORNET",
+	"[SOJI]F-18C_BLUEANGELS",
+	"[SOJI]F-18E_SUPERHORNET",
+	"[SOJI]F-22_RAPTOR",
+	"[SOJI]F-86_BLUEIMPULSE",
+	"[SOJI]F-100D_SUPERSABRE",
+	"[SOJI]F-104_STARFIGHTER",
+	"[SOJI]F-117A_NIGHTHAWK",
+	"[SOJI]FOCKE_WULF_FW190",
+	"[SOJI]G4M_TYPE1BOMBER",
+	"[SOJI]GRIPEN",
+	"[SOJI]HAWK",
+	"[SOJI]HAWK_REDARROWS",
+	"[SOJI]HURRICANE",
+	"[SOJI]KFIR",
+	"[SOJI]LANCASTER",
+	"[SOJI]MIG-15_FAGOT",
+	"[SOJI]MIG-21_FISHBED",
+	"[SOJI]MIG-23_FLOGGER",
+	"[SOJI]MIG-29_FULCRUM",
+	"[SOJI]MIRAGE2000",
+	"[SOJI]MU-2S",
+	"[SOJI]P-51_MUSTANG",
+	"[SOJI]RAFALE",
+	"[SOJI]PIPER_ARCHER(WASHIN-AIR_MARKING)",
+	"[SOJI]S-3_VIKING",
+	"[SOJI]SPITFIRE",
+	"[SOJI]SU-22_FITTER",
+	"[SOJI]SU-24_FENCER",
+	"[SOJI]SU-25_FROGFOOT",
+	"[SOJI]SU-27_FLANKER",
+	"[SOJI]T-2_BLUEIMPULSE",
+	"[SOJI]T-4_BLUEIMPULSE",
+	"[SOJI]T-400",
+	"[SOJI]TORNADO",
+	"[SOJI]TU-160_BLACKJACK",
+	"[SOJI]U-125",
+	"[SOJI]U-125A",
+	"[SOJI]UH-60_BLACKHAWK",
+	"[SOJI]UH-60J_BLACKHAWK",
+	"[SOJI]V-107",
+	"[SOJI]VIGGEN",
+	"[SOJI]YS-11",
+	NULL
+};
+
+const char *const StockCheck::sojiGndList[] =
+{
+	"[SOJI]AAA",
+	"[SOJI]ALERT",
+	"[SOJI]ASPAM",
+	"[SOJI]ATSUGI_TOWER",
+	"[SOJI]BIGBEN",
+	"[SOJI]BOX1000X1000X1000",
+	"[SOJI]BRIDGE1",
+	"[SOJI]BRIDGE2",
+	"[SOJI]BRIDGE3",
+	"[SOJI]BUILD01",
+	"[SOJI]BUILD10W",
+	"[SOJI]BUILD11",
+	"[SOJI]BUILD15",
+	"[SOJI]BUILD30",
+	"[SOJI]BUILD60",
+	"[SOJI]BUILD90",
+	"[SOJI]BURKE_DESTROYER",
+	"[SOJI]BUS_1",
+	"[SOJI]AIRCRAFTCARRIER",
+	"[SOJI]CASTLE",
+	"[SOJI]CAVE_BASE",
+	"[SOJI]CAVE_BASE_COLL",
+	"[SOJI]CIELING1",
+	"[SOJI]CONTAINERSHIP_L",
+	"[SOJI]ELEPHANT",
+	"[SOJI]ELEVATED_RUNWAY_1000X60",
+	"[SOJI]FIXED_CHECKPOINT_500FT",
+	"[SOJI]FLOATINGBASE1",
+	"[SOJI]FLOATINGBASE2",
+	"[SOJI]FUEL_TRUCK",
+	"[SOJI]FUEL_TRUCK(W)",
+	"[SOJI]GATEGUARD_CONCORDE",
+	"[SOJI]GEPARD",
+	"[SOJI]GROUNDTARGET1",
+	"[SOJI]GROUNDTARGET2",
+	"[SOJI]HANGAR1",
+	"[SOJI]HANGAR2",
+	"[SOJI]HANGAR3",
+	"[SOJI]HANGER",
+	"[SOJI]HANGER1",
+	"[SOJI]HANGER4",
+	"[SOJI]HG01",
+	"[SOJI]HG02",
+	"[SOJI]HG03",
+	"[SOJI]HG04",
+	"[SOJI]HG05",
+	"[SOJI]HG06",
+	"[SOJI]HG07",
+	"[SOJI]ILS",
+	"[SOJI]HMS_INVINCIBLE",
+	"[SOJI]ISLAND_BASE",
+	"[SOJI]JEEP",
+	"[SOJI]TOWER_OF_LONDON",
+	"[SOJI]M1A1ABRAMS",
+	"[SOJI]M60PATTON",
+	"[SOJI]NDB",
+	"[SOJI]PALACE",
+	"[SOJI]PAPI_LEFT",
+	"[SOJI]PAPI_RIGHT",
+	"[SOJI]PIRATE",
+	"[SOJI]PLANT",
+	"[SOJI]POWER_PLANT",
+	"[SOJI]RADAR",
+	"[SOJI]RADARBASE",
+	"[SOJI]NUCLEAR_REACTOR",
+	"[SOJI]SAM",
+	"[SOJI]SFC",
+	"[SOJI]SFC_ALPHA",
+	"[SOJI]SFC_CLUB",
+	"[SOJI]SFC_GAMMA",
+	"[SOJI]SFC_LAMBDA",
+	"[SOJI]SFC_MEDIA",
+	"[SOJI]SFC_O1",
+	"[SOJI]SFC_O2",
+	"[SOJI]SFC_OMEGA",
+	"[SOJI]SFC_SIGMA",
+	"[SOJI]SFC_TAU",
+	"[SOJI]SHOP",
+	"[SOJI]SHOPPING1",
+	"[SOJI]SHOPPING2",
+	"[SOJI]STATION",
+	"[SOJI]T-64",
+	"[SOJI]T-80",
+	"[SOJI]TERMINAL",
+	"[SOJI]TERMINAL_SHORT",
+	"[SOJI]TEST",
+	"[SOJI]TOWER",
+	"[SOJI]TOWER1",
+	"[SOJI]TOWER2",
+	"[SOJI]TOWER3",
+	"[SOJI]TRACKER",
+	"[SOJI]TREE1",
+	"[SOJI]TREE2",
+	"[SOJI]TREES_200M_10M",
+	"[SOJI]TREES_400M_20M",
+	"[SOJI]TRUCK",
+	"[SOJI]TUNNEL1",
+	"[SOJI]TUNNEL2",
+	"[SOJI]TUNNEL3",
+	"[SOJI]TUNNEL4",
+	"[SOJI]TUNNEL5",
+	"[SOJI]UDALOY_DESTROYER",
+	"[SOJI]VASI",
+	"[SOJI]VOR",
+	"[SOJI]VORDME",
+	"[SOJI]WALL1",
+	"[SOJI]WINDMILLBASE",
+	"[SOJI]WINDMILLBLADE",
+	NULL
+};
+
+const char *const StockCheck::sojiSceList[] =
+{
+	"[SOJI]RACING_VALLEY",
+	"[SOJI]RACING_DESERT",
+	"[SOJI]ATSUGI_AIRBASE",
+	"[SOJI]CRESCENT_ISLAND",
+	"[SOJI]HAWAII",
+	"[SOJI]ISLAND_GOURD",
+	"[SOJI]MATSUSHIMA_AIRBASE",
+	"[SOJI]NAHA_AIRPORT",
+	"[SOJI]NEWTA_AIRBASE",
+	"[SOJI]PACIFIC_ATOLL",
+	"[SOJI]SMALL_MAP",
+	"[SOJI]TOHOKU",
+	"[SOJI]AOMORI",
+	"[SOJI]NORTH_KYUSYU",
+	"[SOJI]AIRSTRIKE_CHALLENGE",
+	"[SOJI]HEATHROW",
+	"[SOJI]SLAPSTICK",
+	"[SOJI]OCEAN",
+	NULL
+};
+
+const char *const StockCheck::ysceAirList[] =
+{
+	"[YSCE]BK-117",
+	"[YSCE]CONCORDE",
+	"[YSCE]F-16A_FIGHTINGFALCON",
+	"[YSCE]CESSNA_172",
+	"[YSCE]B737",
+	NULL
+};
+
+const char *const StockCheck::ysceGndList[] =
+{
+	"[YSCE]TOWER",
+	"[YSCE]HANGAR",
+	"[YSCE]TERMINAL",
+	"[YSCE]ILS",
+	"[YSCE]VOR",
+	NULL
+};
+
+const char *const StockCheck::ysceSceList[] =
+{
+	"[YSCE]HAWAII",
+	"[YSCE]NORTH_KYUSYU",
+	"[YSCE]SLAPSTICK",
+	NULL
+};
+
+YSBOOL StockCheck::FsCheckIfSojiStock(const char in[])
+{
+	if (FsCheckIfSojiAir(in) == YSTRUE)
+	{
+		return YSTRUE;
+	}
+	else if (FsCheckIfSojiGnd(in) == YSTRUE)
+	{
+		return YSTRUE;
+	}
+	else if (FsCheckIfSojiSce(in) == YSTRUE)
+	{
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+int StockCheck::FsCheckIfSojiAir(const char in[])
+{
+	YsString str;
+	for (int i = 0; sojiAirList[i] != NULL; i++)
+	{
+		str = sojiAirList[i];
+		str=str.Subset(6, 256);
+		if (strcmp(str, in) == 0)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+int StockCheck::FsCheckIfSojiGnd(const char in[])
+{
+	YsString str;
+	for (int i = 0; sojiGndList[i] != NULL; i++)
+	{
+		str = sojiGndList[i];
+		str = str.Subset(6, 256);
+		if (strcmp(str, in) == 0)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+int StockCheck::FsCheckIfSojiSce(const char in[])
+{
+	YsString str;
+	for (int i = 0; sojiSceList[i] != NULL; i++)
+	{
+		str = sojiSceList[i];
+		str = str.Subset(6, 256);
+		if (strcmp(str, in) == 0)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+YSBOOL StockCheck::FsAddTagIfSojiAir(const char in[],YsString &out)
+{
+	int i = FsCheckIfSojiAir(in);
+	if (i >= 0)
+	{
+		out = sojiAirList[i];
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+YSBOOL StockCheck::FsAddTagIfSojiGnd(const char in[], YsString &out)
+{
+	int i = FsCheckIfSojiGnd(in);
+	if (i >= 0)
+	{
+		out = sojiGndList[i];
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+YSBOOL StockCheck::FsAddTagIfSojiSce(const char in[], YsString &out)
+{
+	int i = FsCheckIfSojiSce(in);
+	if (i >= 0)
+	{
+		out = sojiSceList[i];
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+YSBOOL StockCheck::FsRemoveTagIfSojiAir(const char in[], YsString &out)
+{
+	YsString str = in;
+	str = str.Subset(6, 256);
+	if (FsCheckIfSojiAir(str) >= 0)
+	{
+		out = str;
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+YSBOOL StockCheck::FsRemoveTagIfSojiGnd(const char in[], YsString &out)
+{
+	YsString str = in;
+	str = str.Subset(6, 256);
+	if (FsCheckIfSojiGnd(str) >= 0)
+	{
+		out = str;
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+YSBOOL StockCheck::FsRemoveTagIfSojiSce(const char in[], YsString &out)
+{
+	YsString str = in;
+	str = str.Subset(6, 256);
+	if (FsCheckIfSojiSce(str) >= 0)
+	{
+		out = str;
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+int StockCheck::FsFindNextStockAir(int idx, YsString &out)
+{
+	int res = -1;
+	if (idx >= 0)
+	{
+		res = idx + 1;
+		if (res <= nSojiAir)
+		{
+			out = sojiAirList[res];
+		}
+		else
+		{
+			out = ysceAirList[res - nSojiAir];
+		}
+	}
+	else if (idx > nSojiAir + nYsceAir)
+	{
+		res = -1;
+	}
+	else
+	{
+		out = sojiAirList[0];
+		res = 0;
+	}
+	return res;
+}

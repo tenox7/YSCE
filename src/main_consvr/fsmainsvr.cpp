@@ -134,7 +134,7 @@ int main(int ac,char *av[])
 
 
 
-	if(YsFileExist("misc/aim9.srf")!=YSTRUE)                                    // 2005/03/14 CWD test
+	if(YsFileExist("weapon/aim9.srf")!=YSTRUE)                                    // 2005/03/14 CWD test
 	{                                                                           // 2005/03/14
 		char fil[512],pth[512];                                                 // 2005/03/14
 		YsSeparatePathFile(pth,fil,av[0]);                                      // 2005/03/14
@@ -262,10 +262,6 @@ int main(int ac,char *av[])
 		int i;
 		YsWString fn;
 		YsString cStr;
-
-		YsUnicodeToSystemEncoding(cStr,FsGetVoteYsflightFile());
-		YsPrintf("Removing %s\n",cStr.Txt());
-		YsFileIO::Remove(FsGetVoteYsflightFile());
 
 		for(i=0; NULL!=FsGetFirstStartFile(fn,i); i++)
 		{
