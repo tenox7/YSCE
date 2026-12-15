@@ -72,6 +72,7 @@ void FsSoundDllInitialize(void)
 	alarmWav[(int)FSSND_ALARM_STALL]=[[NSSound alloc] initWithContentsOfFile:@"sound/stallhorn.wav" byReference:NO];
 	alarmWav[(int)FSSND_ALARM_MISSILE]=[[NSSound alloc] initWithContentsOfFile:@"sound/warning.wav" byReference:NO];
 	alarmWav[(int)FSSND_ALARM_TERRAIN]=[[NSSound alloc] initWithContentsOfFile:@"sound/gearhorn.wav" byReference:NO];
+	alarmWav[(int)FSSND_ALARM_OVERG]=[[NSSound alloc] initWithContentsOfFile:@"sound/overg.wav" byReference:NO];
 
 	oneTimeWav[(int)FSSND_ONETIME_SILENT]=NULL;
 	oneTimeWav[(int)FSSND_ONETIME_DAMAGE]=[[NSSound alloc] initWithContentsOfFile:@"sound/damage.wav" byReference:NO];
@@ -127,6 +128,7 @@ void FsSoundDllTerminate(void)
 	[alarmWav[(int)FSSND_ALARM_STALL] release];
 	[alarmWav[(int)FSSND_ALARM_MISSILE] release];
 	[alarmWav[(int)FSSND_ALARM_TERRAIN] release];
+	[alarmWav[(int)FSSND_ALARM_OVERG] release];
 
 	oneTimeWav[(int)FSSND_ONETIME_SILENT]=NULL;
 	[oneTimeWav[(int)FSSND_ONETIME_DAMAGE] release];
