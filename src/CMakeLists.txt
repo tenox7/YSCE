@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.5)
+# macOS: universal binary, 11.0+ (must be set before project()). Ignored elsewhere.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 project(YSFLIGHT)
+
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

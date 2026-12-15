@@ -621,5 +621,5 @@ endforeach(ONE_TARGET)
 
 foreach(ONE_TARGET ${TARGET_NAME})
 	add_custom_command(TARGET ${ONE_TARGET} PRE_BUILD 
-		COMMAND "python" "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/runtime_timestamp.py" "${CMAKE_CURRENT_SOURCE_DIR}/../../runtime")
+		COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/runtime_timestamp.py" "${CMAKE_CURRENT_SOURCE_DIR}/../../runtime")
 endforeach(ONE_TARGET)
