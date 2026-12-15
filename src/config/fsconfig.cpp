@@ -59,6 +59,7 @@ void FsFlightConfig::SetDefault(void)
 	useHudAlways=YSFALSE;
 
 	useSimpleHud=YSFALSE;
+	hudColour.SetIntRGB(100,255,100); // classic HUD green
 
 	neverDrawAirplaneContainer=YSFALSE;
 
@@ -243,6 +244,7 @@ const char *const FsFlightConfig::keyWordSource[]=
 	"USEPARTCL", //2025/12/19
 	"FLRPARTCL", //2025/12/19
 	"FIREPRTCL", //2025/12/19
+	"HUDCOLOUR",  // 2023/10/07 (hud-colours branch)
 
 	NULL
 };
@@ -574,6 +576,13 @@ YSRESULT FsFlightConfig::SendCommand(const char cmd[])
 				return FsGetBool(useParticleFlare, av[1]);
 			case 67: // "FIREPRTCL",  // 2010/01/23
 				return FsGetBool(useParticleFire, av[1]);
+			case 68: // HUDCOLOUR r g b
+				if(4<=ac)
+				{
+					hudColour.SetIntRGB(atoi(av[1]),atoi(av[2]),atoi(av[3]));
+					return YSOK;
+				}
+				return YSERR;
 		}
 		}
 		else
@@ -744,6 +753,8 @@ YSRESULT FsFlightConfig::Save(const wchar_t fn[])
 		fprintf(fp,"ANTIALIAS %s\n",FsTrueFalseString(useOpenGlAntiAliasing));
 
 		fprintf(fp,"SIMPLEHUD %s\n",FsTrueFalseString(useSimpleHud));
+
+		fprintf(fp,"HUDCOLOUR %d %d %d\n",hudColour.Ri(),hudColour.Gi(),hudColour.Bi());
 
 		fprintf(fp,"SHOWKIAS_ %s\n",YsBoolToStr(showIAS));
 

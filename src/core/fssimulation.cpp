@@ -12885,6 +12885,9 @@ YSRESULT FsSimulation::LoadConfigFile(const wchar_t fn[],YSBOOL changeEnvironmen
 {
 	YSRESULT r=cfgPtr->Load(fn);
 
+	hud->hudCol=cfgPtr->hudColour;
+	hud2->SetColor(cfgPtr->hudColour);
+
 	if(changeEnvironment==YSTRUE)
 	{
 		env=cfgPtr->env;
