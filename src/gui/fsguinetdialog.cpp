@@ -26,9 +26,11 @@
 
 #include "fsguinetdialog.h"
 
+#ifndef YS_NO_SERVER_LIST
 #include <curl/curl.h>
 
 #include <nlohmann/json.hpp>
+#endif
 
 #include <string>
 #include <iostream>
@@ -225,6 +227,12 @@ void FsGuiStartClientDialog::OnButtonClick(FsGuiButton *btn)
 	}
 	if(btn==serverListBtn)
 	{
+#ifdef YS_NO_SERVER_LIST
+		// No server-list download in this build: say the list is unavailable.
+		auto dlg = FsGuiDialog::CreateSelfDestructiveDialog <FsGuiNetServerListOfflineDialog>();
+		dlg->Make();
+		AttachModalDialog(dlg);
+#else
 		std::string url = "https://servers.ysfhq.com/?json=1";
 		auto callback = [this](std::string jsonData){
 			UpdateGUI(jsonData);
@@ -232,6 +240,7 @@ void FsGuiStartClientDialog::OnButtonClick(FsGuiButton *btn)
 
 		std::thread threadObj(&FsGuiStartClientDialog::FetchJsonServerList, this, url, callback);
 		threadObj.detach();
+#endif
 	}
 }
 
@@ -273,6 +282,7 @@ void FsGuiStartClientDialog::OnDropListSelChange(FsGuiDropList *drp,int )
 	}
 }
 
+#ifndef YS_NO_SERVER_LIST
 size_t WriteCallback(void* contents, size_t size, size_t nmemb, void* userp)
 {
 	((std::string*)userp)->append((char*)contents, size * nmemb);
@@ -363,6 +373,16 @@ void FsGuiStartClientDialog::UpdateGUI(const std::string& json)
 
 	}
 }
+
+#else
+void FsGuiStartClientDialog::FetchJsonServerList(const std::string, std::function<void(std::string)>)
+{
+}
+
+void FsGuiStartClientDialog::UpdateGUI(const std::string&)
+{
+}
+#endif
 
 void FsGuiStartClientDialog::OnServerListDialogClosed(FsGuiDialog *dlg, int returnCode){
 	auto serverListDlg = dynamic_cast<FsGuiNetServerListDialog*>(dlg);

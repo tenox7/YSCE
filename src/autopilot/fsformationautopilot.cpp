@@ -269,7 +269,7 @@ const double FsFormation::GetMinimumAltitude(FsAirplane &air) const
 
 YSRESULT FsFormation::MakeDecision(FsAirplane &air,FsSimulation *sim,const double &dt)
 {
-printf("%s %d %s\n",__FUNCTION__,__LINE__,StateToStr(mode));
+// printf("%s %d %s\n",__FUNCTION__,__LINE__,StateToStr(mode));
 	flareDispenser.MakeDecision(air,sim,dt);
 
 	const double defGLimit=GetDefaultGLimit(air);;
@@ -304,7 +304,7 @@ printf("%s %d %s\n",__FUNCTION__,__LINE__,StateToStr(mode));
 		YsVec3 dev;
 		air.Prop().GetMatrix().MulInverse(dev,goal,1.0);
 
-printf("%lf\n",dev.GetLength());
+// printf("%lf\n",dev.GetLength());
 
 		radar=atan2(sqrt(dev.x()*dev.x()+dev.y()*dev.y()),YsAbs(dev.z()));
 

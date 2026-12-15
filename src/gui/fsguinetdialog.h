@@ -1,3 +1,4 @@
+#include <string>
 #ifndef FSGUINETDIALOG_IS_INCLUDED
 #define FSGUINETDIALOG_IS_INCLUDED
 /* { */
