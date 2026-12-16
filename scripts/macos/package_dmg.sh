@@ -70,7 +70,7 @@ fi
 
 # hdiutil sometimes leaves a diskimages-helper holding the DMG; notarytool then hangs.
 for p in $(lsof -t "$DMG" 2>/dev/null); do
-	ps -o comm= -p "$p" | grep -q diskimages-helper && { echo "killing stale diskimages-helper $p"; kill -9 "$p"; }
+	ps -o comm= -p "$p" | grep -q diskimages-helper && { echo "killing stale diskimages-helper $p"; kill -9 "$p"; } || true
 done
 
 echo "== Notarizing (this can take a few minutes)"
