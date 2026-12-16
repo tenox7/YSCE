@@ -106,6 +106,11 @@ YSBOOL FsIsPointSpriteAvailable(void)
 	return YSTRUE;
 }
 
+YSBOOL FsIsFixedFunction2DAvailable(void)
+{
+	return YSFALSE;
+}
+
 
 #ifdef WIN32
 static LARGE_INTEGER frmClock1,frmClock2;

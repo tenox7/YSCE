@@ -195,3 +195,8 @@ YSBOOL FsIsPointSpriteAvailable(void)
 {
 	return YSFALSE;
 }
+
+YSBOOL FsIsFixedFunction2DAvailable(void)
+{
+	return YSFALSE;
+}

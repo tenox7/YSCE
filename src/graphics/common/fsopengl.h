@@ -62,6 +62,12 @@ YSBOOL FsIsShadowMapAvailable(void);
 */
 YSBOOL FsIsPointSpriteAvailable(void);
 
+/*! Returns YSTRUE if 2D drawing uses the fixed-function pipeline (window-coordinate
+    ortho projection, no shader bound), so raw glBegin/glVertex2i calls land on screen.
+    Only the OpenGL 1.1 library returns YSTRUE.
+*/
+YSBOOL FsIsFixedFunction2DAvailable(void);
+
 void FsClearScreenAndZBuffer(const YsColor &clearColor);
 void FsClearStencilBuffer(void);
 void FsSetPerPixelShading(YSBOOL perPix);

@@ -334,8 +334,16 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 	double cy = (y1 + y2) / 2.0;
 	YsVec2 w1(x1, y1), w2(x2, y2);
 
+	// The cached map is drawn back with fixed-function GL (glBegin). The OpenGL 2.0
+	// renderer keeps a GLSL program bound and sets no fixed-function projection for
+	// 2D, so the cached quad does not show the map there: the map then shows only on
+	// redraw frames and flickers. Use the cache only where fixed-function 2D works.
+	const YSBOOL useCache = FsIsFixedFunction2DAvailable();
+
 	YSBOOL dirty = YSFALSE;
-	if(cacheTexId == 0 || cachedRange != viewRange || mapW != cachedW || mapH != cachedH)
+	if(useCache != YSTRUE)
+		dirty = YSTRUE;
+	else if(cacheTexId == 0 || cachedRange != viewRange || mapW != cachedW || mapH != cachedH)
 		dirty = YSTRUE;
 	else if(frameCounter % 3 == 0 &&
 	        (playerPos.x() != cachedPx || playerPos.z() != cachedPz))
@@ -350,26 +358,29 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 				cx, cy, mag, playerPos.x(), playerPos.z(), x1, y1, x2, y2);
 
 #ifndef YS_USE_OPENGL_ES2
-		if(cacheTexId == 0)
+		if(useCache == YSTRUE)
 		{
-			glGenTextures(1, &cacheTexId);
-			glBindTexture(GL_TEXTURE_2D, cacheTexId);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		}
-		else
-		{
-			glBindTexture(GL_TEXTURE_2D, cacheTexId);
-		}
-		if(mapW != cachedW || mapH != cachedH)
-			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, mapW, mapH, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+			if(cacheTexId == 0)
+			{
+				glGenTextures(1, &cacheTexId);
+				glBindTexture(GL_TEXTURE_2D, cacheTexId);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			}
+			else
+			{
+				glBindTexture(GL_TEXTURE_2D, cacheTexId);
+			}
+			if(mapW != cachedW || mapH != cachedH)
+				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, mapW, mapH, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 
-		GLint vp[4];
-		glGetIntegerv(GL_VIEWPORT, vp);
-		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, x1, vp[3] - y2, mapW, mapH);
-		glBindTexture(GL_TEXTURE_2D, 0);
+			GLint vp[4];
+			glGetIntegerv(GL_VIEWPORT, vp);
+			glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, x1, vp[3] - y2, mapW, mapH);
+			glBindTexture(GL_TEXTURE_2D, 0);
+		}
 #endif
 
 		cachedPx = playerPos.x();

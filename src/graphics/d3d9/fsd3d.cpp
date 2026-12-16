@@ -50,6 +50,11 @@ YSBOOL FsIsPointSpriteAvailable(void)
 	return YSFALSE;
 }
 
+YSBOOL FsIsFixedFunction2DAvailable(void)
+{
+	return YSFALSE;
+}
+
 
 static LARGE_INTEGER frmClock1,frmClock2;
 
