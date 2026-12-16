@@ -17,6 +17,8 @@ public:
 	FsGuiButton *okBtn,*cancelBtn,*resetBtn;
 
 	FsGuiButton *dayOrNightBtn[2];
+	FsGuiTextBox *dayLengthNBox;      // Day/night cycle length (minutes).  0=disabled.
+	FsGuiDropList *dayStartTimeList;  // Day/night cycle start time.
 	FsGuiButton *lightSrcBtn[5];
 	FsGuiNumberBox *windDir;
 	FsGuiNumberBox *windSpd;

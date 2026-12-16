@@ -109,13 +109,21 @@ void FsGuiConfigDialog::MakeDefaultsDialog(FsWorld *world,FsFlightConfig &cfg)
 	dayOrNightBtn[0]=AddTextButton(MkId("day")  ,FSKEY_NULL,FSGUI_RADIOBUTTON,L"DAY",YSTRUE);
 	dayOrNightBtn[1]=AddTextButton(MkId("night"),FSKEY_NULL,FSGUI_RADIOBUTTON,L"NIGHT",YSFALSE);
 	SetRadioButtonGroup(2,dayOrNightBtn);
-	
+
+	// Day/night cycle (ported from Skipper's ysce-day-night-cycle branch).  Day length 0 disables the cycle.
+	dayLengthNBox=AddTextBox(MkId("dayLength"),FSKEY_NULL,FSGUI_CFGDLG_DAYLENGTH,"",8,YSTRUE);
+	dayLengthNBox->SetTextType(FSGUI_INTEGER);
+
+	const char *const startTimeStr[]={"Dawn","Noon","Dusk","Midnight"};
+	dayStartTimeList=AddDropList(MkId("dayStartTime"),FSKEY_NULL,"",4,startTimeStr,4,16,16,YSFALSE);
 
 	grpBox=AddGroupBox();
 	grpBox->AddGuiItem(label);
 	grpBox->AddGuiItem(dayOrNightBtn[0]);
 	grpBox->AddGuiItem(dayOrNightBtn[1]);
-	
+	grpBox->AddGuiItem(dayLengthNBox);
+	grpBox->AddGuiItem(dayStartTimeList);
+
 	label=AddStaticText(1,FSKEY_NULL,FSGUI_NEWFLTDLG_WEATHER,16,1,YSTRUE);
 	label->SetFill(YSFALSE);
 	label->SetDrawFrame(YSFALSE);
@@ -481,6 +489,30 @@ void FsGuiConfigDialog::InitializeDialog(FsWorld *,FsFlightConfig &cfg)
 		dayOrNightBtn[1]->SetCheck(YSTRUE);
 		break;
 	}
+
+	{
+		// Day/night cycle.  Noon is 0, Dusk is 0.4PI, Midnight is PI, Dawn is 3PI/2.
+		const double dayTime=FsWeather::NormalizeDayTime(cfg.dayTime);
+		if(dayTime<YsPi*0.3)
+		{
+			dayStartTimeList->Select(1);
+		}
+		else if(dayTime<YsPi)
+		{
+			dayStartTimeList->Select(2);
+		}
+		else if(dayTime<3.0*YsPi/2.0)
+		{
+			dayStartTimeList->Select(3);
+		}
+		else
+		{
+			dayStartTimeList->Select(0);
+		}
+
+		dayLengthNBox->SetInteger(cfg.dayLength);
+	}
+
 	double windDirval = YsRadToDeg(-atan2(cfg.constWind.x(), -cfg.constWind.z()));
 
 	windDir->SetNumber(windDirval);
@@ -652,6 +684,35 @@ void FsGuiConfigDialog::RetrieveConfig(FsFlightConfig &cfg)
 	else
 	{
 		cfg.env=FSNIGHT;
+	}
+
+	{
+		// Day/night cycle.  0 minutes disables the cycle.
+		cfg.dayLength=YsBound(dayLengthNBox->GetInteger(),0,1440);
+
+		switch(dayStartTimeList->GetSelection())
+		{
+		case 0: // Dawn
+			cfg.dayTime=3.0*YsPi/2.0;
+			break;
+		default:
+		case 1: // Noon
+			cfg.dayTime=0.0;
+			break;
+		case 2: // Dusk
+			cfg.dayTime=YsPi*0.4;
+			break;
+		case 3: // Midnight
+			cfg.dayTime=YsPi;
+			break;
+		}
+
+		if(0<cfg.dayLength)
+		{
+			// While the cycle is enabled, the start time decides day or night.
+			const double t=cfg.dayTime;
+			cfg.env=((t<YsPi/2.0 || 3.0*YsPi/2.0<t) ? FSDAYLIGHT : FSNIGHT);
+		}
 	}
 
 	double windDirVal = windDir->GetNumber()/(180/YsPi); //In rads

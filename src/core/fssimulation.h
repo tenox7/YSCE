@@ -311,6 +311,15 @@ protected:
 	YsColor skyColor,gndColor;
 	YSBOOL gndSpecular;
 
+	// Day/night cycle (opt-in).  Ported from Skipper's ysce-day-night-cycle branch.
+	// The cycle is measured on a 2*PI scale.  0=noon, PI=midnight.
+	// dayLength==0 means the cycle is disabled, and env is fixed as before.
+	double dayLength;             // Length of one full day in seconds.  0=disabled.
+	double dayTime;               // Current time of the day in radian [0,2PI).
+	YsVec3 lightPositionVector;   // Light direction while the cycle is enabled.
+	YsColor lightColour;          // Light colour while the cycle is enabled.
+	double lightIntensity;        // Light intensity (0.1 to 1.0) while the cycle is enabled.
+
 	class ActualViewMode
 	{
 	public:
@@ -505,6 +514,18 @@ public:
 	void SetEnvironment(FSENVIRONMENT env);
 	void EnforceEnvironment(void);
 	FSENVIRONMENT GetEnvironment(void) const;
+
+	// Day/night cycle
+	YSBOOL IsDayNightCycleEnabled(void) const;
+	int GetDayLength(void) const;          // Minutes.  0=disabled.
+	double GetDayTime(void) const;         // Radian.  0=noon, PI=midnight.
+	void SetDayLength(int dayLengthInMinutes);
+	void SetDayTime(double dayTime);
+	void ToggleDayNightCycleTime(void);    // Shifts the cycle by 12 hours.
+	void MoveDayNightCycle(const double dt);
+	void UpdateDayNightLighting(void);
+	const YsVec3 &GetLightDirection(void) const;
+	double GetLightColorScale(void) const; // 1.0 at day, 0.1 at night, in-between at dusk/dawn if the cycle is enabled.
 
 	YSRESULT SendConfigString(const char str[]);
 

@@ -1510,11 +1510,12 @@ void FsAirplane::AddSingleSmokeToParticleManager(class YsGLParticleManager &part
 						double alpha=YsBound(0.8*YsSqr(1.0-passed/remainTime),0.0,1.0);
 						col.SetAd(alpha*0.5);
 
-						if (sim->GetEnvironment() == FSNIGHT)
+						const double smkColorScale=sim->GetLightColorScale(); // 1.0 day, 0.1 night (in-between at dusk/dawn with the day/night cycle)
+						if (smkColorScale<1.0)
 						{
-							col.SetRd(col.Rd() * 0.1);
-							col.SetGd(col.Gd() * 0.1);
-							col.SetBd(col.Bd() * 0.1);
+							col.SetRd(col.Rd() * smkColorScale);
+							col.SetGd(col.Gd() * smkColorScale);
+							col.SetBd(col.Bd() * smkColorScale);
 						}
 
 						float s=(float)((i+idx)&7)*0.125;

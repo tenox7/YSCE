@@ -104,6 +104,9 @@ public:
 
 	YsVec3 lightSourceDirection;
 
+	int dayLength;     // Day/night cycle length in minutes.  0 = disabled.
+	double dayTime;    // Day/night cycle start time (radian).  0 = noon, PI = midnight.
+
 	YSBOOL accurateTime;
 
 	void SetDefault(void);

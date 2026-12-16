@@ -369,6 +369,8 @@ public:
 	YSBOOL GroundFireDisabled = YSFALSE;
 	YSRESULT SetEnvironment(FSENVIRONMENT env);
 	FSENVIRONMENT GetEnvironment(void);
+	YSRESULT SetDayTime(double time);       // Day/night cycle.  Radian.  0=noon, PI=midnight.
+	YSRESULT SetDayLength(int dayLength);   // Day/night cycle.  Minutes.  0=disabled.
 	FsAirplane *AddAirplane(const char idName[],YSBOOL isPlayerPlane,unsigned netSearchKey=0);
 	FsAirplane *ResetAirplane(FsAirplane *air);
 	FsAirplane *AddMatchingAirplane(

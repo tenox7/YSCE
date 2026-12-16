@@ -67,6 +67,8 @@ void FsClearStencilBuffer(void);
 void FsSetPerPixelShading(YSBOOL perPix);
 void FsSetPointLight(const YsVec3 &cameraPosition,const YsVec3 &lightPosition,FSENVIRONMENT env);
 void FsSetDirectionalLight(const YsVec3 &cameraPosition,const YsVec3 &lightDirection,FSENVIRONMENT env);
+// Day/night cycle version.  lightLevel: 0.0=classic night, 1.0=classic day.  lightColor tints the light.
+void FsSetDirectionalLight(const YsVec3 &cameraPosition,const YsVec3 &lightDirection,FSENVIRONMENT env,const YsColor &lightColor,const double &lightLevel);
 void FsFogOn(const YsColor &fogColor,const double &visibility);
 void FsFogOff(void);
 

@@ -47,6 +47,10 @@ FsWeather::FsWeather()
 
 	transWind.Set(0.0,0.0,0.0);
 	transFogVisibility=20000;
+
+	daylightColour.SetDoubleRGB(1.0,1.0,1.0);
+	nightColour.SetDoubleRGB(0.8,0.8,1.0);
+	dawnColour.SetDoubleRGB(1.0,0.5,0.0);
 }
 
 FsWeather::~FsWeather()
@@ -162,6 +166,11 @@ void FsWeather::GetCloudLayer(int &nLayer,const FsWeatherCloudLayer *&layer) con
 	layer=cloudLayer;
 }
 
+int FsWeather::GetCloudLayerCount(void) const
+{
+	return (int)cloudLayer.GetN();
+}
+
 YSBOOL FsWeather::IsInCloudLayer(const YsVec3 &pos) const
 {
 	int i;
@@ -173,6 +182,150 @@ YSBOOL FsWeather::IsInCloudLayer(const YsVec3 &pos) const
 		}
 	}
 	return YSFALSE;
+}
+
+////////////////////////////////////////////////////////////
+// Day/night cycle.  Ported from Skipper's ysce-day-night-cycle branch.
+// dayTime is measured on a 2*PI scale.  0=noon, PI=midnight.
+
+YsColor FsWeather::GetLightColour(const double dayTime) const
+{
+	YsColor lightColour=(YSTRUE==IsDay(dayTime) ? daylightColour : nightColour);
+	if(YSTRUE==IsDuskOrDawn(dayTime))
+	{
+		// Fade from day or night colour toward the dawn colour.
+		const double i=DuskIntensity(dayTime);
+		lightColour.SetDoubleRGB(
+		    ColourInterpolate(lightColour.Rd(),dawnColour.Rd(),i),
+		    ColourInterpolate(lightColour.Gd(),dawnColour.Gd(),i),
+		    ColourInterpolate(lightColour.Bd(),dawnColour.Bd(),i));
+	}
+	return lightColour;
+}
+
+YsColor FsWeather::GetLightColour(const YsColor &skyColour,const double dayTime) const
+{
+	YsColor lightColour=skyColour;
+	if(YSTRUE==IsDuskOrDawn(dayTime))
+	{
+		const double i=DuskIntensity(dayTime);
+		lightColour.SetDoubleRGB(
+		    ColourInterpolate(skyColour.Rd(),dawnColour.Rd(),i),
+		    ColourInterpolate(skyColour.Gd(),dawnColour.Gd(),i),
+		    ColourInterpolate(skyColour.Bd(),dawnColour.Bd(),i));
+	}
+	return lightColour;
+}
+
+double FsWeather::GetLightIntensity(const double dayTime) const
+{
+	double lightIntensity=1.0;
+	if(YSTRUE==IsDuskOrDawn(dayTime))
+	{
+		lightIntensity=DuskIntensity(dayTime);
+	}
+	if(YSTRUE!=IsDay(dayTime))
+	{
+		lightIntensity=0.1;
+	}
+	return lightIntensity;
+}
+
+double FsWeather::ColourInterpolate(const double colour2,const double colour1,const double i) const
+{
+	// i=1 -> colour2,  i=0 -> colour1
+	return colour1+(colour2-colour1)*i;
+}
+
+YSBOOL FsWeather::IsDay(const double dayTime) const
+{
+	const double t=NormalizeDayTime(dayTime);
+	if(t<YsPi/2.0 || t>3.0*YsPi/2.0)
+	{
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+YSBOOL FsWeather::IsDuskOrDawn(const double dayTime) const
+{
+	// sin(t+PI/2)=cos(t).  Dusk/dawn is where the sun is close to the horizon.
+	const double c=cos(dayTime);
+	if(-0.2<c && c<0.2)
+	{
+		return YSTRUE;
+	}
+	return YSFALSE;
+}
+
+double FsWeather::DuskIntensity(const double dayTime) const
+{
+	// Dusk is between cos(dayTime)=0.2 and -0.2.  Scaled to 0.1 to 1.0.
+	double lightIntensity=fabs(cos(dayTime))*5.0;
+	if(lightIntensity<=0.1)
+	{
+		lightIntensity=0.1;
+	}
+	if(1.0<lightIntensity)
+	{
+		lightIntensity=1.0;
+	}
+	return lightIntensity;
+}
+
+FSENVIRONMENT FsWeather::GetDayTime(double &dayTime,const double dt,const double dayLength) const
+{
+	if(0.0<dayLength)
+	{
+		dayTime+=2.0*YsPi*dt/dayLength;
+	}
+	dayTime=NormalizeDayTime(dayTime);
+	return GetEnvironmentFromDayTime(dayTime);
+}
+
+FSENVIRONMENT FsWeather::GetEnvironmentFromDayTime(const double dayTime) const
+{
+	return (YSTRUE==IsDay(dayTime) ? FSDAYLIGHT : FSNIGHT);
+}
+
+void FsWeather::SetSunPosition(YsVec3 &lightPosition,const double dayTime) const
+{
+	// Sun during the day, moon during the night.  Both rise in one side and set in the other.
+	if(YSTRUE==IsDay(dayTime))
+	{
+		lightPosition.Set(cos(dayTime+YsPi/2.0),fabs(sin(dayTime+YsPi/2.0)),0.0);
+	}
+	else
+	{
+		lightPosition.Set(-cos(dayTime+YsPi/2.0),fabs(sin(dayTime+YsPi/2.0)),0.0);
+	}
+}
+
+void FsWeather::GetDayTimeHours(int &hh,int &mm,int &ss,double dayTime) const
+{
+	// 0 is noon.  Shift by 12 hours so that 0 becomes 00:00.
+	dayTime=NormalizeDayTime(dayTime+YsPi);
+	const double h=dayTime*24.0/(2.0*YsPi);
+	hh=(int)h;
+	mm=(int)((h-(double)hh)*60.0);
+	ss=(int)((((h-(double)hh)*60.0)-(double)mm)*60.0);
+	hh=YsBound(hh,0,23);
+	mm=YsBound(mm,0,59);
+	ss=YsBound(ss,0,59);
+}
+
+double FsWeather::NormalizeDayTime(double dayTime)
+{
+	if(dayTime!=dayTime) // NaN
+	{
+		return 0.0;
+	}
+	dayTime=fmod(dayTime,2.0*YsPi);
+	if(dayTime<0.0)
+	{
+		dayTime+=2.0*YsPi;
+	}
+	return dayTime;
 }
 
 YSRESULT FsWeather::Save(FILE *fp) const
