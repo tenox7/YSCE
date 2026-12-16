@@ -1013,6 +1013,10 @@ static const char *const ysflightCommand[]=
 	// Added 2017/12/17
 	"EXTENSIO",
 
+	// Added 2023/09/03 (day/night cycle)
+	"DAYLENG",
+	"DAYTIME",
+
 	NULL
 };
 
@@ -2027,6 +2031,18 @@ YSRESULT FsWorld::LoadInternal(const wchar_t fn[],const YsVec3 &fieldPos,const Y
 									goto ERRTRAP;
 								}
 							}
+						}
+						break;
+					case 53: // "DAYLENG" minutes  (day/night cycle.  0=disabled)
+						if(2<=args.GetN())
+						{
+							sim->SetDayLength(atoi(args[1]));
+						}
+						break;
+					case 54: // "DAYTIME" radian  (day/night cycle.  0=noon, PI=midnight)
+						if(2<=args.GetN())
+						{
+							sim->SetDayTime(atof(args[1]));
 						}
 						break;
 
@@ -3999,6 +4015,26 @@ FSENVIRONMENT FsWorld::GetEnvironment(void)
 		return sim->GetEnvironment();
 	}
 	return FSDAYLIGHT;
+}
+
+YSRESULT FsWorld::SetDayTime(double t)
+{
+	if(NULL!=sim)
+	{
+		sim->SetDayTime(t);
+		return YSOK;
+	}
+	return YSERR;
+}
+
+YSRESULT FsWorld::SetDayLength(int dayLength)
+{
+	if(NULL!=sim)
+	{
+		sim->SetDayLength(dayLength);
+		return YSOK;
+	}
+	return YSERR;
 }
 
 FsAirplane *FsWorld::AddAirplane(const char idName[],YSBOOL isPlayerPlane,unsigned netSearchKey)

@@ -250,6 +250,12 @@ FsSimulation::FsSimulation(FsWorld *w) : airplaneList(FsAirplaneAllocator),groun
 
 	env=FSDAYLIGHT;
 
+	dayLength=0.0;   // Day/night cycle disabled by default.
+	dayTime=0.0;
+	lightPositionVector=YsYVec();
+	lightColour.SetDoubleRGB(1.0,1.0,1.0);
+	lightIntensity=1.0;
+
 	airplaneSearch=new YsHashTable <FsAirplane *> (128);
 	groundSearch=new YsHashTable <FsGround *> (128);
 
@@ -1512,6 +1518,14 @@ YSBOOL FsSimulation::SimTestCollision(const class FsVisualSrf &shl,const YsVec3 
 
 void FsSimulation::SetEnvironment(FSENVIRONMENT env)
 {
+	if(YSTRUE==IsDayNightCycleEnabled() && weather->GetEnvironmentFromDayTime(dayTime)!=env)
+	{
+		// Day/night is explicitly changed (scenario, server command, etc.) while the cycle is running.
+		// Shift the cycle by 12 hours so that the cycle agrees with the requested environment.
+		dayTime=FsWeather::NormalizeDayTime(dayTime+YsPi);
+		this->env=env;
+		UpdateDayNightLighting();
+	}
 	this->env=env;
 	EnforceEnvironment();
 }
@@ -1531,11 +1545,137 @@ void FsSimulation::EnforceEnvironment(void)
 		YsScenery::lightPointSizePix=4;
 		break;
 	}
+
+	if(YSTRUE==IsDayNightCycleEnabled())
+	{
+		// Gradually change the field brightness and the fog colour during dusk and dawn.
+		const double colorScale=GetLightColorScale();
+		const double level=(colorScale-0.1)/0.9;
+		field.ApplyColorScale(colorScale,colorScale,(FSDAYLIGHT==env ? 0.7 : 1.0));
+
+		const double fogBrightness=0.1+0.5*level;
+		fogColor.SetDoubleRGB(
+		    fogBrightness*lightColour.Rd(),
+		    fogBrightness*lightColour.Gd(),
+		    fogBrightness*lightColour.Bd());
+	}
 }
 
 FSENVIRONMENT FsSimulation::GetEnvironment(void) const
 {
 	return env;
+}
+
+////////////////////////////////////////////////////////////
+// Day/night cycle.  Ported from Skipper's ysce-day-night-cycle branch.
+// The cycle is measured on a 2*PI scale.  0=noon, PI=midnight.
+// The cycle is disabled when the day length is zero.  In that case, nothing changes from the
+// classic behavior.  The day or night is given by the ENVIRONM setting.
+
+YSBOOL FsSimulation::IsDayNightCycleEnabled(void) const
+{
+	return (0.0<dayLength ? YSTRUE : YSFALSE);
+}
+
+int FsSimulation::GetDayLength(void) const
+{
+	return (int)(dayLength/60.0+0.5); // Seconds to minutes
+}
+
+double FsSimulation::GetDayTime(void) const
+{
+	return dayTime;
+}
+
+void FsSimulation::SetDayLength(int dayLengthInMinutes)
+{
+	const YSBOOL wasEnabled=IsDayNightCycleEnabled();
+
+	dayLength=(double)YsBound(dayLengthInMinutes,0,1440)*60.0; // Minutes to seconds
+
+	if(YSTRUE==IsDayNightCycleEnabled())
+	{
+		UpdateDayNightLighting();
+	}
+	else if(YSTRUE==wasEnabled)
+	{
+		// Back to the classic fixed day or night.
+		EnforceEnvironment();
+	}
+}
+
+void FsSimulation::SetDayTime(double dayTime)
+{
+	this->dayTime=FsWeather::NormalizeDayTime(dayTime);
+	UpdateDayNightLighting();
+}
+
+void FsSimulation::ToggleDayNightCycleTime(void)
+{
+	SetDayTime(dayTime+YsPi);
+}
+
+void FsSimulation::MoveDayNightCycle(const double dt)
+{
+	if(YSTRUE==IsDayNightCycleEnabled())
+	{
+		weather->GetDayTime(dayTime,dt,dayLength);
+		UpdateDayNightLighting();
+	}
+}
+
+void FsSimulation::UpdateDayNightLighting(void)
+{
+	if(YSTRUE!=IsDayNightCycleEnabled())
+	{
+		return;
+	}
+
+	dayTime=FsWeather::NormalizeDayTime(dayTime);
+	lightIntensity=weather->GetLightIntensity(dayTime);
+	lightColour=weather->GetLightColour(dayTime);
+	weather->SetSunPosition(lightPositionVector,dayTime);
+	if(lightPositionVector.y()<0.1)
+	{
+		// Keep the light slightly above the horizon so that lighting and shadow map do not degenerate.
+		lightPositionVector.SetY(0.1);
+		lightPositionVector.Normalize();
+	}
+
+	const FSENVIRONMENT cycleEnv=weather->GetEnvironmentFromDayTime(dayTime);
+	if(cycleEnv!=env)
+	{
+		env=cycleEnv;
+		EnforceEnvironment();
+
+		// Keep the clients (including classic YSFLIGHT clients) up to date with day/night.
+		if(NULL!=netServer)
+		{
+			netServer->BroadcastEnvironment();
+		}
+	}
+	else
+	{
+		EnforceEnvironment();
+	}
+}
+
+const YsVec3 &FsSimulation::GetLightDirection(void) const
+{
+	if(YSTRUE==IsDayNightCycleEnabled())
+	{
+		return lightPositionVector;
+	}
+	return cfgPtr->lightSourceDirection;
+}
+
+double FsSimulation::GetLightColorScale(void) const
+{
+	if(YSTRUE==IsDayNightCycleEnabled())
+	{
+		return YsBound(lightIntensity,0.1,1.0);
+	}
+	return (FSDAYLIGHT==env ? 1.0 : 0.1);
 }
 
 YSRESULT FsSimulation::SendConfigString(const char str[])
@@ -3914,6 +4054,8 @@ void FsSimulation::SimMove(const double &dt)
 	particleStore.Move(dt,weather->GetWind());
 
 	weather->WeatherTransition(dt);
+
+	MoveDayNightCycle(dt);
 
 	airplane=NULL;
 	while((airplane=FindNextAirplane(airplane))!=NULL)
@@ -6582,7 +6724,14 @@ void FsSimulation::SimDrawScreen(
 
 		if (cfgPtr->cloudType == FSCLOUDPARTICLE)
 		{
-			solidCloud->AddToParticleManager(partMan, env, *weather, actualViewMode.viewAttitude.GetForwardVector(), actualViewMode.viewMat, prj.nearz, prj.farz, prj.tanFov);
+			if(YSTRUE==IsDayNightCycleEnabled())
+			{
+				solidCloud->AddToParticleManager(partMan, GetLightColorScale(), *weather, actualViewMode.viewAttitude.GetForwardVector(), actualViewMode.viewMat, prj.nearz, prj.farz, prj.tanFov);
+			}
+			else
+			{
+				solidCloud->AddToParticleManager(partMan, env, *weather, actualViewMode.viewAttitude.GetForwardVector(), actualViewMode.viewMat, prj.nearz, prj.farz, prj.tanFov);
+			}
 		}
 		if (cfgPtr->smkType == FSSMKPARTICLE)
 		{
@@ -6913,6 +7062,10 @@ void FsSimulation::SimDrawScreenZBufferSensitive(
 		fogColor.SetDoubleRGB(0.1,0.1,0.1);
 		break;
 	}
+	if(YSTRUE==IsDayNightCycleEnabled())
+	{
+		fogColor=this->fogColor;  // Updated by EnforceEnvironment as the cycle moves.
+	}
 
 #ifdef CRASHINVESTIGATION_SIMDRAWSCREENZBUFFERSENSITIVE
 	printf("SimDrawScreenZBufferSensitive %d\n",__LINE__);
@@ -7082,7 +7235,15 @@ FsProjection FsSimulation::SimDrawPrepare(const ActualViewMode &actualViewMode)
 	printf("SIMDRAW-2.6\n");
 #endif
 
-	FsSetDirectionalLight(actualViewMode.viewPoint,cfgPtr->lightSourceDirection,env);
+	if(YSTRUE==IsDayNightCycleEnabled())
+	{
+		const double level=(GetLightColorScale()-0.1)/0.9;
+		FsSetDirectionalLight(actualViewMode.viewPoint,GetLightDirection(),env,lightColour,level);
+	}
+	else
+	{
+		FsSetDirectionalLight(actualViewMode.viewPoint,cfgPtr->lightSourceDirection,env);
+	}
 
 	sizx=hei*4/3;
 	sizy=hei;
@@ -7187,6 +7348,33 @@ void FsSimulation::SimDrawBackground(const ActualViewMode &actualViewMode,const 
 		break;
 	}
 
+	if(YSTRUE==IsDayNightCycleEnabled())
+	{
+		// Day/night cycle: Sky, ground, and horizon colours change gradually.
+		// Sky and horizon are tinted with the sunset/sunrise colour during dusk and dawn.
+		const double colorScale=GetLightColorScale();
+		const double level=(colorScale-0.1)/0.9;
+
+		gnd=gndColor;
+		gnd.SetDoubleRGB(gnd.Rd()*colorScale,gnd.Gd()*colorScale,gnd.Bd()*colorScale);
+
+		sky=weather->GetLightColour(skyColor,dayTime);
+		sky.SetDoubleRGB(sky.Rd()*colorScale,sky.Gd()*colorScale,sky.Bd()*colorScale);
+
+		double horizonBrightness=0.1+0.6*level;
+		if(YSTRUE==weather->IsDuskOrDawn(dayTime))
+		{
+			horizonBrightness=YsGreater(horizonBrightness,0.6*(1.0-weather->DuskIntensity(dayTime)));
+		}
+		const YsColor horizonTint=weather->GetLightColour(YsGrayScale(1.0),dayTime);
+		horizonColor.SetDoubleRGB(
+		    horizonTint.Rd()*horizonBrightness,
+		    horizonTint.Gd()*horizonBrightness,
+		    horizonTint.Bd()*horizonBrightness);
+
+		gndSpecular=(FSNIGHT==env ? YSFALSE : this->gndSpecular);
+	}
+
 	if(weather->GetFog()==YSTRUE)
 	{
 		groundSky->DrawByFog(actualViewMode.viewPoint,actualViewMode.viewAttitude,gnd,sky,horizonColor,farZ,gndSpecular);
@@ -7242,6 +7430,11 @@ void FsSimulation::SimDrawMap(const ActualViewMode &actualViewMode,const FsProje
 	        cfgPtr->drawLightsInDaylight==YSTRUE &&
 	        weather->GetFogVisibility()<cfgPtr->drawLightsInDaylightVisibilityThr)
 	{
+		drawPset=YSTRUE;
+	}
+	else if(YSTRUE==IsDayNightCycleEnabled() && GetLightColorScale()<0.75)
+	{
+		// Day/night cycle: Turn on the lights before sunset and keep them until after sunrise.
 		drawPset=YSTRUE;
 	}
 
@@ -7498,14 +7691,7 @@ void FsSimulation::SimDrawGround(const ActualViewMode &actualViewMode,const FsPr
 		}
 	}
 
-	double colorScale;
-	if (GetEnvironment() == FSDAYLIGHT)
-	{
-		colorScale = 1.0;
-	}
-	else {
-		colorScale = 0.1;
-	}
+	const double colorScale=GetLightColorScale();  // 1.0 at day, 0.1 at night.  In-between at dusk/dawn if the day/night cycle is enabled.
 	FsAircraftCarrierProperty::BeginDrawArrestingWire();
 	for(int i=0; i<aircraftCarrierList.GetN(); i++)
 	{
@@ -7522,14 +7708,7 @@ void FsSimulation::SimDrawAirplaneVaporSmoke(void) const
 {
 	FsAirplane *seeker;
 	seeker=NULL;
-	double colorScale;
-	if (GetEnvironment() == FSDAYLIGHT)
-	{
-		colorScale = 1.0;
-	}
-	else {
-		colorScale = 0.1;
-	}
+	const double colorScale=GetLightColorScale();  // 1.0 at day, 0.1 at night.  In-between at dusk/dawn if the day/night cycle is enabled.
 
 	while((seeker=FindNextAirplane(seeker))!=NULL)
 	{
@@ -8377,6 +8556,43 @@ void FsSimulation::SimDrawRadar(const ActualViewMode &actualViewMode) const
 		long y2=10+radarSize;
 
 		radar.DrawBasic(this,x1,y1,x2,y2,radarRange,*playerGround,playerGround->GetPosition(),actualViewMode.viewAttitude,0,cfgPtr->radarAltitudeLimit);
+	}
+
+	// Day/night cycle: Draw the time of the day under the radar, or at the top right corner if the radar is off.
+	if(YSTRUE==IsDayNightCycleEnabled() && (NULL!=GetPlayerAirplane() || NULL!=GetPlayerGround()))
+	{
+		YSBOOL radarVisible=YSFALSE;
+		if(NULL!=GetPlayerGround())
+		{
+			radarVisible=YSTRUE;
+		}
+		else if(YsEqual(GetPlayerAirplane()->Prop().GetCurrentRadarRange(),0.0)!=YSTRUE)
+		{
+			radarVisible=YSTRUE;
+		}
+
+		int wid,hei;
+		FsGetWindowSize(wid,hei);
+
+		const long radarSize=wid/5;
+		const long x1=wid-radarSize-10;
+		const long y1=10;
+		const long y2=10+radarSize;
+
+		int hh,mm,ss;
+		weather->GetDayTimeHours(hh,mm,ss,dayTime);
+
+		YsString timeString;
+		timeString.Printf("Clock: %02d:%02d",hh,mm);
+
+		if(YSTRUE==radarVisible)
+		{
+			FsDrawString((int)x1,(int)(y2+16),timeString,hud->hudCol);
+		}
+		else
+		{
+			FsDrawString((int)x1,(int)(y1+16),timeString,hud->hudCol);
+		}
 	}
 }
 
@@ -10404,7 +10620,7 @@ void FsSimulation::SimDecideViewpointAndCheckIsInCloud(ActualViewMode &actualVie
 		const auto cameraEv=actualViewMode.viewAttitude.GetForwardVector();
 		const auto cameraUv=actualViewMode.viewAttitude.GetUpVector();
 		
-		const YsVec3 lightEv=-YsUnitVector(cfgPtr->lightSourceDirection);
+		const YsVec3 lightEv=-YsUnitVector(GetLightDirection());
 		const double cameraEvSimilarity=fabs(lightEv*cameraEv);
 		const double cameraUvSimilarity=fabs(lightEv*cameraUv);
 		const YsVec3 lightUv=(cameraEvSimilarity<cameraUvSimilarity ? cameraEv : cameraUv);
@@ -10498,7 +10714,7 @@ void FsSimulation::SimDecideViewpointAndCheckIsInCloud(ActualViewMode &actualVie
 		// where theata is the angle between the lightVec and cameraVec
 		{
 			const auto cameraEv=actualViewMode.viewAttitude.GetForwardVector();
-			const YsVec3 lightEv=-YsUnitVector(cfgPtr->lightSourceDirection);
+			const YsVec3 lightEv=-YsUnitVector(GetLightDirection());
 			const double cosTheata=cameraEv*lightEv;
 			const double sinTheata=sqrt(1.0-YsSmaller(1.0,cosTheata*cosTheata));
 
@@ -12902,6 +13118,9 @@ YSRESULT FsSimulation::LoadConfigFile(const wchar_t fn[],YSBOOL changeEnvironmen
 		}
 		weather->SetWind(cfgPtr->constWind);
 
+		// Day/night cycle.  Does nothing visible if DAYLENG is 0 (default).
+		dayTime=FsWeather::NormalizeDayTime(cfgPtr->dayTime);
+		SetDayLength(cfgPtr->dayLength);
 	}
 
 	return r;

@@ -47,8 +47,13 @@ typedef int SOCKET;
 #include <yssocket.h>
 #include <string>
 #include "fstextresource.h"
+#include "fsweather.h"
 
 YSBOOL FsVerboseMode=YSFALSE;
+
+// Day/night cycle: Maximum number of cloud layers in a version-2 FSNETCMD_ENVIRONMENT packet.
+// Version-2 packet: 28 bytes (version 1) + 12 bytes + 12 bytes per layer.  Must fit in 256 bytes.
+static const int FS_NET_MAX_ENV_CLOUD_LAYER=16;
 
 
 
@@ -465,6 +470,8 @@ void FsNetworkUser::Initialize(void)
 	controlShowUserNameReadBack=YSFALSE;
 	environmentReadBack=YSFALSE;
 	preparationReadBack=YSFALSE;
+
+	legacyNetcode=YSTRUE;  // Assume legacy until ReceiveLogOnUser learns the client version.
 }
 
 
@@ -2610,6 +2617,10 @@ YSRESULT FsSocketServer::ReceiveLogOnUser(int clientId,int version,const char re
 		{
 			user[clientId].legacyNetcode = YSTRUE;
 		}
+		else
+		{
+			user[clientId].legacyNetcode = YSFALSE;
+		}
 
 		user[clientId].sendCriticalInfoTimer=sim->currentTime+0.5;
 
@@ -4388,15 +4399,41 @@ YSRESULT FsSocketServer::SendEnvironment(int clientId)
 		}
 	}
 
+	// Version 2 (YSCE day/night cycle, ported from Skipper's ysce-day-night-cycle branch) is sent only
+	// to non-legacy clients.  Legacy (classic YSFLIGHT) clients always receive version 1.
+	// Classic clients still stay in sync with day/night, because the server broadcasts version-1
+	// environment every time the cycle switches between day and night.
+	const short version=(YSTRUE!=user[clientId].legacyNetcode ? 2 : 1);
+
 	ptr=dat;
 	FsPushInt  (ptr,FSNETCMD_ENVIRONMENT);
-	FsPushShort(ptr,1);                              // Version 1:Env, Flags, Wind, Visibility
+	FsPushShort(ptr,version);                        // Version 1:Env, Flags, Wind, Visibility
 	FsPushShort(ptr,(short)sim->GetEnvironment());
 	FsPushInt  (ptr,flags);
 	FsPushFloat(ptr,(float)wind.x());
 	FsPushFloat(ptr,(float)wind.y());
 	FsPushFloat(ptr,(float)wind.z());
 	FsPushFloat(ptr,(float)visibility);
+
+	if(2<=version)
+	{
+		// Version 2: Day length (minutes, 0=cycle disabled), Day time (radian, 0=noon), Cloud layers
+		FsPushInt  (ptr,sim->GetDayLength());
+		FsPushFloat(ptr,(float)sim->GetDayTime());
+
+		int nLayer=0;
+		const FsWeatherCloudLayer *layer=NULL;
+		sim->GetWeather().GetCloudLayer(nLayer,layer);
+		const int nLayerToSend=(NULL!=layer ? YsBound(nLayer,0,FS_NET_MAX_ENV_CLOUD_LAYER) : 0);
+		FsPushInt  (ptr,nLayerToSend);
+		for(int i=0; i<nLayerToSend; ++i)
+		{
+			FsPushInt  (ptr,layer[i].cloudLayerType);
+			FsPushFloat(ptr,(float)layer[i].y0);
+			FsPushFloat(ptr,(float)layer[i].y1);
+		}
+	}
+
 	return SendPacket(clientId,ptr-dat,dat);
 }
 
@@ -6943,7 +6980,7 @@ YSRESULT FsSocketClient::ReceiveForceJoin(unsigned char [])
 	return YSOK;
 }
 
-YSRESULT FsSocketClient::ReceiveEnvironment(int ,unsigned char dat[])
+YSRESULT FsSocketClient::ReceiveEnvironment(int packetLength,unsigned char dat[])
 {
 	const unsigned char *ptr=dat;
 
@@ -6963,11 +7000,41 @@ YSRESULT FsSocketClient::ReceiveEnvironment(int ,unsigned char dat[])
 	wz=FsPopFloat(ptr);
 	visibility=FsPopFloat(ptr);
 
-	// if(2<=version)
-	// {
-	// }
+	if(2<=version && 40<=packetLength)
+	{
+		// Version 2: YSCE server.  Follow the server's day/night cycle and cloud layers.
+		const int dayLength=FsPopInt(ptr);
+		const double dayTime=FsPopFloat(ptr);
+		sim->SetDayLength(dayLength);
+		sim->SetDayTime(dayTime);
 
-	if(env!=sim->GetEnvironment()) // This check has been added 2015/04/17
+		const int nLayer=FsPopInt(ptr);
+		if(0<=nLayer && nLayer<=FS_NET_MAX_ENV_CLOUD_LAYER && 40+12*nLayer<=packetLength)
+		{
+			YsArray <FsWeatherCloudLayer> cloudLayer;
+			for(int i=0; i<nLayer; ++i)
+			{
+				FsWeatherCloudLayer layer;
+				layer.cloudLayerType=FsPopInt(ptr);
+				layer.y0=FsPopFloat(ptr);
+				layer.y1=FsPopFloat(ptr);
+				cloudLayer.Append(layer);
+			}
+			sim->GetWeather().SetCloudLayer(cloudLayer.GetN(),cloudLayer);
+		}
+	}
+	else
+	{
+		// Classic server (or a YSCE server that sees this client as legacy).
+		// Day/night is controlled by the server.  Do not run the local cycle.
+		sim->SetDayLength(0);
+	}
+
+	if(YSTRUE==sim->IsDayNightCycleEnabled())
+	{
+		// The cycle decides day or night from the day time sent by the server.
+	}
+	else if(env!=sim->GetEnvironment()) // This check has been added 2015/04/17
 	{
 		sim->world->SetEnvironment(env);
 	}
@@ -8776,7 +8843,7 @@ YSRESULT FsSimulation::ServerState_StandBy(
 			env = GetEnvironment();
 			switch(env){
 			case FSDAYLIGHT:
-				SetEnvironment(FSNIGHT);
+				SetEnvironment(FSNIGHT);  // If the day/night cycle is enabled, the cycle shifts by 12 hours.
 				break;
 			case FSNIGHT:
 				SetEnvironment(FSDAYLIGHT);

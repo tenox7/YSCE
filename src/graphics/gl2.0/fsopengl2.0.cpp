@@ -463,6 +463,70 @@ void FsSetDirectionalLight(const YsVec3 &/*cameraPosition*/ ,const YsVec3 &light
 #endif
 }
 
+// Day/night cycle version.  Ported from Skipper's ysce-day-night-cycle branch.
+void FsSetDirectionalLight(const YsVec3 &/*cameraPosition*/,const YsVec3 &lightDirection,FSENVIRONMENT env,const YsColor &lightColor,const double &lightLevel)
+{
+#ifdef YSOGLERRORCHECK
+	FsOpenGlShowError("FsSetDirectionalLight In");
+#endif
+
+	const GLfloat light[4]=
+	{
+		(GLfloat)lightDirection.x(),
+		(GLfloat)lightDirection.y(),
+		(GLfloat)lightDirection.z(),
+		0.0f
+	};
+
+	// lightLevel: 0.0=classic night, 1.0=classic day.  lightColor tints the light (e.g. sunset).
+	const double lv=YsBound(lightLevel,0.0,1.0);
+	const double difLevel=0.05+0.55*lv;
+	const double ambLevel=0.05+0.25*lv;
+	const double spcLevel=0.9*lv;
+
+	GLfloat dif[4];
+	GLfloat amb[4];
+	GLfloat spc[4];
+
+	dif[0]=(GLfloat)(difLevel*lightColor.Rd());
+	dif[1]=(GLfloat)(difLevel*lightColor.Gd());
+	dif[2]=(GLfloat)(difLevel*lightColor.Bd());
+	dif[3]=1.0F;
+
+	amb[0]=(GLfloat)(ambLevel*lightColor.Rd());
+	amb[1]=(GLfloat)(ambLevel*lightColor.Gd());
+	amb[2]=(GLfloat)(ambLevel*lightColor.Bd());
+	amb[3]=1.0F;
+
+	spc[0]=(GLfloat)(spcLevel*lightColor.Rd());
+	spc[1]=(GLfloat)(spcLevel*lightColor.Gd());
+	spc[2]=(GLfloat)(spcLevel*lightColor.Bd());
+	spc[3]=1.0F;
+
+	YsGLSLSetShared3DRendererDirectionalLightfv(0,light);
+	YsGLSLSetShared3DRendererLightColor(0,dif);
+	YsGLSLSetShared3DRendererAmbientColor(amb);
+	YsGLSLSetShared3DRendererSpecularColor(spc);
+
+	YsGLSLUse3DRenderer(YsGLSLSharedFlash3DRenderer());
+	switch(env)
+	{
+	case FSDAYLIGHT:
+		YsGLSLSet3DRendererUniformFlashSize(YsGLSLSharedFlash3DRenderer(),0.1f);
+		YsGLSLSet3DRendererFlashRadius(YsGLSLSharedFlash3DRenderer(),0.6f,1.0f);
+		break;
+	case FSNIGHT:
+		YsGLSLSet3DRendererUniformFlashSize(YsGLSLSharedFlash3DRenderer(),1.0f);
+		YsGLSLSet3DRendererFlashRadius(YsGLSLSharedFlash3DRenderer(),0.2f,1.0f);
+		break;
+	}
+	YsGLSLEndUse3DRenderer(YsGLSLSharedFlash3DRenderer());
+
+#ifdef YSOGLERRORCHECK
+	FsOpenGlShowError("FsSetDirectionalLight Out");
+#endif
+}
+
 void FsFogOn(const YsColor &col,const double &visibility)
 {
 #ifdef YSOGLERRORCHECK

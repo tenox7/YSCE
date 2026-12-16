@@ -222,6 +222,7 @@ $BGCOL 0
 +configdlg/opengl                                  #OpenGL
 +common/setdefault                                 #Set Default
 +configdlg/environment                             #Environment
++configdlg/daylength                               #Day/Night Cycle (min, 0=off)
 +configdlg/light                                   #Light Direction
 +configdlg/aircraft                                #Aircraft
 +configdlg/blackout                                #Black Out

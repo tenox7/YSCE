@@ -85,6 +85,10 @@ void FsSetDirectionalLight(const YsVec3 &cameraPosition,const YsVec3 &lightDirec
 {
 }
 
+void FsSetDirectionalLight(const YsVec3 &,const YsVec3 &,FSENVIRONMENT,const YsColor &,const double &)
+{
+}
+
 void FsFogOn(const YsColor &fogColor,const double &visibility)
 {
 }

@@ -128,6 +128,18 @@ public:
 		class YsGLParticleManager &partMan,
 	    FSENVIRONMENT env,const class FsWeather &weather,
 	    const YsVec3 &viewDir,const YsMatrix4x4 &viewMdlTfm,const double &nearZ,const double &farZ,const double &tanFov);
+	/*! Day/night cycle version.  lightColorScale is 1.0 at day and 0.1 at night.
+	*/
+	void AddToParticleManager(
+		class YsGLParticleManager &partMan,
+	    const double lightColorScale,const class FsWeather &weather,
+	    const YsVec3 &viewDir,const YsMatrix4x4 &viewMdlTfm,const double &nearZ,const double &farZ,const double &tanFov);
+private:
+	void AddToParticleManagerWithBaseBrightness(
+		class YsGLParticleManager &partMan,
+	    const double baseBrightness,
+	    const YsMatrix4x4 &viewMdlTfm,const double &nearZ,const double &farZ,const double &tanFov);
+public:
 
 
 	void MakeOpenGlList(void);

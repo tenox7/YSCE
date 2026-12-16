@@ -1097,11 +1097,30 @@ void FsSolidClouds::Make(
 
 void FsSolidClouds::AddToParticleManager(
 	class YsGLParticleManager &partMan,
-	FSENVIRONMENT env,const class FsWeather &weather,
-	const YsVec3 &viewDir,const YsMatrix4x4 &viewMdlTfm,const double &nearZ,const double &farZ,const double &tanFov)
+	FSENVIRONMENT env,const class FsWeather &,
+	const YsVec3 &,const YsMatrix4x4 &viewMdlTfm,const double &nearZ,const double &farZ,const double &tanFov)
 {
 	const double baseBrightness=(FSDAYLIGHT==env ? 0.7 : 0.15);
+	AddToParticleManagerWithBaseBrightness(partMan,baseBrightness,viewMdlTfm,nearZ,farZ,tanFov);
+}
 
+void FsSolidClouds::AddToParticleManager(
+	class YsGLParticleManager &partMan,
+	const double lightColorScale,const class FsWeather &,
+	const YsVec3 &,const YsMatrix4x4 &viewMdlTfm,const double &nearZ,const double &farZ,const double &tanFov)
+{
+	// Day/night cycle.  Ported from Skipper's ysce-day-night-cycle branch.
+	// Interpolate between the night (0.15) and day (0.7) brightness.
+	const double level=YsBound((lightColorScale-0.1)/0.9,0.0,1.0);
+	const double baseBrightness=0.15+0.55*level;
+	AddToParticleManagerWithBaseBrightness(partMan,baseBrightness,viewMdlTfm,nearZ,farZ,tanFov);
+}
+
+void FsSolidClouds::AddToParticleManagerWithBaseBrightness(
+	class YsGLParticleManager &partMan,
+	const double baseBrightness,
+	const YsMatrix4x4 &viewMdlTfm,const double &nearZ,const double &farZ,const double &tanFov)
+{
 	YsListItem <FsSolidCloud> *itm=NULL;
 	while((itm=cloudContainer.FindNext(itm))!=NULL)
 	{

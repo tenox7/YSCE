@@ -95,6 +95,9 @@ void FsFlightConfig::SetDefault(void)
 
 	aircraftReliability=95;
 	aircraftTroubleFrequency=0.1;
+
+	dayLength=0;   // Day/night cycle length in minutes.  0 = cycle disabled (day/night from ENVIRONM).
+	dayTime=0.0;   // Day/night cycle start time (radian).  0 = noon, PI = midnight.
 }
 
 void FsFlightConfig::SetDetailedMode(void)
@@ -245,6 +248,9 @@ const char *const FsFlightConfig::keyWordSource[]=
 	"FLRPARTCL", //2025/12/19
 	"FIREPRTCL", //2025/12/19
 	"HUDCOLOUR",  // 2023/10/07 (hud-colours branch)
+
+	"DAYLENG",    // 2023/09/03 (day/night cycle) length of a full day in minutes. 0=cycle disabled
+	"DAYTIME",    // 2023/09/03 (day/night cycle) start time in radians. 0=noon, PI=midnight
 
 	NULL
 };
@@ -583,6 +589,20 @@ YSRESULT FsFlightConfig::SendCommand(const char cmd[])
 					return YSOK;
 				}
 				return YSERR;
+			case 69: // DAYLENG minutes  (2023/09/03 day/night cycle, 0=disabled)
+				if(2<=ac)
+				{
+					dayLength=YsBound(atoi(av[1]),0,1440);
+					return YSOK;
+				}
+				return YSERR;
+			case 70: // DAYTIME radian  (2023/09/03 day/night cycle, 0=noon, PI=midnight)
+				if(2<=ac)
+				{
+					dayTime=atof(av[1]);
+					return YSOK;
+				}
+				return YSERR;
 		}
 		}
 		else
@@ -772,6 +792,10 @@ YSRESULT FsFlightConfig::Save(const wchar_t fn[])
 				cloudLayer[i].y0,
 				cloudLayer[i].y1);
 		}
+
+		fprintf(fp,"DAYLENG %d\n",dayLength);
+		fprintf(fp,"DAYTIME %lf\n",dayTime);
+
 		fclose(fp);
 		return YSOK;
 	}

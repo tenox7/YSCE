@@ -269,6 +269,49 @@ void FsSetDirectionalLight(const YsVec3 &cameraPosition,const YsVec3 &lightDirec
 	}
 }
 
+// Day/night cycle version.  Ported from Skipper's ysce-day-night-cycle branch.
+void FsSetDirectionalLight(const YsVec3 &/*cameraPosition*/,const YsVec3 &lightDirection,FSENVIRONMENT /*env*/,const YsColor &lightColor,const double &lightLevel)
+{
+	auto ysD3dDev=YsD3dDevice::GetCurrent();
+	if(ysD3dDev!=NULL)
+	{
+		// lightLevel: 0.0=classic night, 1.0=classic day.  lightColor tints the light (e.g. sunset).
+		const double lv=YsBound(lightLevel,0.0,1.0);
+		const double difLevel=0.05+0.55*lv;
+		const double ambLevel=0.05+0.25*lv;
+		const double spcLevel=0.9*lv;
+
+		D3DVECTOR lightDir;
+		D3DLIGHT9 light;
+		ZeroMemory(&light,sizeof(light));
+		light.Type=D3DLIGHT_DIRECTIONAL;
+
+		light.Diffuse.r=(float)(difLevel*lightColor.Rd());
+		light.Diffuse.g=(float)(difLevel*lightColor.Gd());
+		light.Diffuse.b=(float)(difLevel*lightColor.Bd());
+		light.Diffuse.a=1.0F;
+
+		light.Ambient.r=(float)(ambLevel*lightColor.Rd());
+		light.Ambient.g=(float)(ambLevel*lightColor.Gd());
+		light.Ambient.b=(float)(ambLevel*lightColor.Bd());
+		light.Ambient.a=1.0F;
+
+		light.Specular.r=(float)(spcLevel*lightColor.Rd());
+		light.Specular.g=(float)(spcLevel*lightColor.Gd());
+		light.Specular.b=(float)(spcLevel*lightColor.Bd());
+		light.Specular.a=1.0F;
+
+		lightDir.x=(float)-lightDirection.x();
+		lightDir.y=(float)-lightDirection.y();
+		lightDir.z=(float)-lightDirection.z();
+		YsD3dNormalize(light.Direction,lightDir);
+		light.Range=100.0F;
+		ysD3dDev->d3dDev->SetLight(0,&light);
+		ysD3dDev->d3dDev->LightEnable(0,TRUE);
+		ysD3dDev->d3dDev->SetRenderState(D3DRS_LIGHTING,TRUE);
+	}
+}
+
 void FsFogOn(const YsColor &col,const double &visibility)
 {
 	auto ysD3dDev=YsD3dDevice::GetCurrent();
