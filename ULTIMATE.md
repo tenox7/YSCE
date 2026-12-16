@@ -40,6 +40,7 @@ Without `MACOS_SIGN_IDENTITY` the DMG is ad-hoc signed. CI uses secrets
 | upstream `Code-cleanup` | Weapon cleanup, game folder reorg, [SOJI] stock prefix, more fixes |
 | upstream `add-clock-impl` | YsClock / FsTime world clock (ported from Win32 GetTickCount to std::chrono) |
 | Skipper PR #77 day/night cycle | Opt-in (`DAYLENG` min, `DAYTIME` rad; config dialog). Moon commit and global sky/cloud rewrites left out |
+| therooftopprinz R36S port | SDL2 + GLES2 handheld build, opt-in, Linux only: `-DYSFLIGHT_NATIVE_GLES2=ON` (or `-DYSFLIGHT_USE_SDL=ON`). See readme.md |
 | upstream `radar-altimiter` | Radar altimeter |
 | upstream `hud-colours` | HUD colour option (finished: config, dialog, 2D + 3D HUD) |
 | upstream `update-gitignore`, `camera-zoom-stick-fix` | (camera fix already superseded upstream) |
@@ -59,6 +60,7 @@ Without `MACOS_SIGN_IDENTITY` the DMG is ad-hoc signed. CI uses secrets
 | upstream `Little-bugfix-branch` | DNM loading fixes, sign function |
 | upstream `renderer-improvements` | Threaded polygon-buffer rebuild (clang fix added) |
 | upstream `public---joystick-no-lines` | PR #10 |
+| therooftopprinz R36S port | SDL2 window backend, GLES2 renderer (guarded), GL state cache |
 | Skipper fork | nownd sub-second timer |
 | adyoull/riscos-ysflight | Binary STL unaligned float fix |
 | this branch | CMake 3.5 minimum, clang 17 fixes |
