@@ -55,6 +55,15 @@ YSBOOL FsIsFixedFunction2DAvailable(void)
 	return YSFALSE;
 }
 
+YSRESULT FsCopyWindowRectToTexture(unsigned int &,int,int,int,int)
+{
+	return YSERR;
+}
+
+void FsDrawTextureInWindowRect(unsigned int,int,int,int,int)
+{
+}
+
 
 static LARGE_INTEGER frmClock1,frmClock2;
 

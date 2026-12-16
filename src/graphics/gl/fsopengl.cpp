@@ -114,6 +114,68 @@ YSBOOL FsIsFixedFunction2DAvailable(void)
 	return YSTRUE;
 }
 
+YSRESULT FsCopyWindowRectToTexture(unsigned int &texId,int x1,int y1,int x2,int y2)
+{
+	const int w=x2-x1,h=y2-y1;
+	if(w<=0 || h<=0)
+	{
+		return YSERR;
+	}
+
+	GLint texW=0,texH=0;
+	if(0==texId)
+	{
+		GLuint id;
+		glGenTextures(1,&id);
+		texId=id;
+		glBindTexture(GL_TEXTURE_2D,texId);
+		glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+#ifdef GL_CLAMP_TO_EDGE
+		glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+#else
+		glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP);
+		glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP);
+#endif
+	}
+	else
+	{
+		glBindTexture(GL_TEXTURE_2D,texId);
+		glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH,&texW);
+		glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_HEIGHT,&texH);
+	}
+	if(texW!=w || texH!=h)
+	{
+		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);
+	}
+
+	GLint vp[4];
+	glGetIntegerv(GL_VIEWPORT,vp);
+	glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,x1,vp[3]-y2,w,h);
+	glBindTexture(GL_TEXTURE_2D,0);
+	return YSOK;
+}
+
+void FsDrawTextureInWindowRect(unsigned int texId,int x1,int y1,int x2,int y2)
+{
+	if(0==texId)
+	{
+		return;
+	}
+	glEnable(GL_TEXTURE_2D);
+	glBindTexture(GL_TEXTURE_2D,texId);
+	glColor4f(1.0f,1.0f,1.0f,1.0f);
+	glBegin(GL_QUADS);
+	glTexCoord2f(0.0f,1.0f); glVertex2i(x1,y1);
+	glTexCoord2f(1.0f,1.0f); glVertex2i(x2,y1);
+	glTexCoord2f(1.0f,0.0f); glVertex2i(x2,y2);
+	glTexCoord2f(0.0f,0.0f); glVertex2i(x1,y2);
+	glEnd();
+	glBindTexture(GL_TEXTURE_2D,0);
+	glDisable(GL_TEXTURE_2D);
+}
+
 
 #ifdef WIN32
 static LARGE_INTEGER frmClock1,frmClock2;

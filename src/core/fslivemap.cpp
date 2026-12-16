@@ -1,16 +1,6 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#if defined(YS_USE_OPENGL_ES2)
-// OpenGL ES 2 build: no fixed-function GL, so the map is not cached in a texture.
-#elif defined(_WIN32)
-#include <windows.h>
-#include <GL/gl.h>
-#elif !defined(__APPLE__)
-#include <GL/gl.h>
-#else
-#include <OpenGL/gl.h>
-#endif
 #include "fslivemap.h"
 #include "fssimulation.h"
 #include "graphics/common/fsopengl.h"
@@ -283,11 +273,7 @@ static void DrawTerrainRecursive(const YsScenery *scn, const YsMatrix4x4 &parent
 
 void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, double range) const
 {
-#ifndef YS_USE_OPENGL_ES2
-	static GLuint cacheTexId = 0;
-#else
-	static unsigned int cacheTexId = 0;  // Always 0: the map is drawn every frame.
-#endif
+	static unsigned int cacheTexId = 0;
 	static double cachedPx = 0, cachedPz = 0, cachedRange = 0;
 	static int cachedW = 0, cachedH = 0;
 	static int frameCounter = 0;
@@ -360,31 +346,8 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 			DrawTerrainRecursive(scn, YsIdentity4x4(),
 				cx, cy, mag, playerPos.x(), playerPos.z(), x1, y1, x2, y2);
 
-#ifndef YS_USE_OPENGL_ES2
 		if(useCache == YSTRUE)
-		{
-			if(cacheTexId == 0)
-			{
-				glGenTextures(1, &cacheTexId);
-				glBindTexture(GL_TEXTURE_2D, cacheTexId);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-			}
-			else
-			{
-				glBindTexture(GL_TEXTURE_2D, cacheTexId);
-			}
-			if(mapW != cachedW || mapH != cachedH)
-				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, mapW, mapH, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-
-			GLint vp[4];
-			glGetIntegerv(GL_VIEWPORT, vp);
-			glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, x1, vp[3] - y2, mapW, mapH);
-			glBindTexture(GL_TEXTURE_2D, 0);
-		}
-#endif
+			FsCopyWindowRectToTexture(cacheTexId, x1, y1, x2, y2);
 
 		cachedPx = playerPos.x();
 		cachedPz = playerPos.z();
@@ -392,22 +355,10 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 		cachedW = mapW;
 		cachedH = mapH;
 	}
-#ifndef YS_USE_OPENGL_ES2
 	else
 	{
-		glEnable(GL_TEXTURE_2D);
-		glBindTexture(GL_TEXTURE_2D, cacheTexId);
-		glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-		glBegin(GL_QUADS);
-		glTexCoord2f(0.0f, 1.0f); glVertex2i(x1, y1);
-		glTexCoord2f(1.0f, 1.0f); glVertex2i(x2, y1);
-		glTexCoord2f(1.0f, 0.0f); glVertex2i(x2, y2);
-		glTexCoord2f(0.0f, 0.0f); glVertex2i(x1, y2);
-		glEnd();
-		glBindTexture(GL_TEXTURE_2D, 0);
-		glDisable(GL_TEXTURE_2D);
+		FsDrawTextureInWindowRect(cacheTexId, x1, y1, x2, y2);
 	}
-#endif
 
 	FsDrawRect(x1, y1, x2, y2, YsCyan(), YSFALSE);
 

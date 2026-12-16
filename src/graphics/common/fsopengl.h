@@ -68,6 +68,17 @@ YSBOOL FsIsPointSpriteAvailable(void);
 */
 YSBOOL FsIsFixedFunction2DAvailable(void);
 
+/*! Copies the window rectangle (x1,y1)-(x2,y2) (2D window coordinates, y down) into
+    texture texId. Makes the texture when texId is 0, and sizes it to the rectangle.
+    Returns YSERR when the renderer cannot do this (all but OpenGL 1.1).
+*/
+YSRESULT FsCopyWindowRectToTexture(unsigned int &texId,int x1,int y1,int x2,int y2);
+
+/*! Draws texture texId, made by FsCopyWindowRectToTexture, over the window rectangle
+    (x1,y1)-(x2,y2). Does nothing where FsCopyWindowRectToTexture returns YSERR.
+*/
+void FsDrawTextureInWindowRect(unsigned int texId,int x1,int y1,int x2,int y2);
+
 void FsClearScreenAndZBuffer(const YsColor &clearColor);
 void FsClearStencilBuffer(void);
 void FsSetPerPixelShading(YSBOOL perPix);
