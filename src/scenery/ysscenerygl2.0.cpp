@@ -1061,12 +1061,15 @@ void Ys2DDrawing::MakeCache(const double &plgColorScale,const double &linColorSc
 		}
 	}
 
+#ifdef YS_GL_ES2
 	/* Convert strip primitives to independent lines/triangles, attach the
 	   formerly-uniform color to each vertex, and concatenate adjacent
 	   primitives that need identical GL state.  Keeping this pass adjacent
 	   preserves the file's draw order (important for coplanar runway
 	   markings), while still collapsing long runs of differently-colored
-	   scenery into one draw. */
+	   scenery into one draw.
+	   OpenGL ES 2 (handheld) only.  Desktop GL keeps one draw per primitive
+	   with the mono-color renderers. */
 	YsSegmentedArray <Ys2DDrawingGraphicCache::Primitive,4> batched;
 	for(auto &src : graphicCache->primitiveArray)
 	{
@@ -1098,6 +1101,7 @@ void Ys2DDrawing::MakeCache(const double &plgColorScale,const double &linColorSc
 		batched.Last()=src;
 	}
 	graphicCache->primitiveArray.MoveFrom(batched);
+#endif
 
 	for(auto &prim : graphicCache->primitiveArray)
 	{
@@ -3147,7 +3151,10 @@ void YsScenery::DrawVisual(
 	shl=NULL;
 	while((shl=shlList.FindNext(shl))!=NULL)
 	{
+#ifdef YS_GL_ES2
+		// Handheld GLES2: skip shells outside the shadow frustum in the shadow pass.
 		if(YSTRUE!=forShadowMap || IsItemVisible(viewModelTfm,projTfm,&shl->dat)==YSTRUE)
+#endif
 		{
 			shl->dat.shl.Draw(viewModelTfm,projTfm,shl->dat.pos,shl->dat.att,YsVisual::DRAWALL);
 		}

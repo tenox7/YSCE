@@ -129,6 +129,8 @@ const YsTextureManager::Unit *FsCommonTexture::GetParticleSpriteTexture(void) co
 
 YSRESULT FsCommonTexture::ReadyShadowMap(void)
 {
+#ifdef YS_USE_OPENGL_ES2
+	// Handheld GLES2: 1024x1024 by default, YS_SHADOW_MAP_SIZE=512/1024/2048 overrides.
 	const YSSIZE_T nShadowMap=GetMaxNumShadowMap();
 	int shadowMapSize=1024;
 	if(const char *env=getenv("YS_SHADOW_MAP_SIZE"))
@@ -139,6 +141,10 @@ YSRESULT FsCommonTexture::ReadyShadowMap(void)
 			shadowMapSize=1024;
 		}
 	}
+#else
+	const YSSIZE_T nShadowMap=MAX_NUM_SHADOWMAP;
+	const int shadowMapSize=2048;
+#endif
 
 	for(YSSIZE_T idx=0; idx<nShadowMap; ++idx)
 	{
@@ -163,12 +169,17 @@ YSRESULT FsCommonTexture::ReadyShadowMap(void)
 
 YSSIZE_T FsCommonTexture::GetMaxNumShadowMap(void) const
 {
+#ifdef YS_USE_OPENGL_ES2
+	// Handheld GLES2: one cascade by default, YS_SHADOW_CASCADES overrides.
 	int nShadowMap=1;
 	if(const char *env=getenv("YS_SHADOW_CASCADES"))
 	{
 		nShadowMap=atoi(env);
 	}
 	return YsBound(nShadowMap,1,(int)MAX_NUM_SHADOWMAP);
+#else
+	return MAX_NUM_SHADOWMAP;
+#endif
 }
 
 const YsTextureManager::Unit *FsCommonTexture::GetShadowMapTexture(YSSIZE_T shadowMapIdx) const

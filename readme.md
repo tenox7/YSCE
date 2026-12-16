@@ -1,13 +1,5 @@
 # YSFlight Community Edition (YSCE)
 
-This repository is **therooftopprinz's** copy of [YSCEDC/YSCE](https://github.com/YSCEDC/YSCE) with an R36S-oriented SDL2 / native GLES2 port. It is not the official YSCEDC tree.
-
-**Companion libraries:** [therooftopprinz/ysce_public](https://github.com/therooftopprinz/ysce_public) (SDL2 window backend, GLES2 shaders, GL state cache).
-
-Working branch: `r36s-sdl-port`.
-
----
-
 This repository is home to the YSFlight Community Edition fork of YSFlight. If you are interested in joining the project, please email Current Repository maintainer Nodoka Hanamura at nodo-at-kahanamura.com (temporary) or contact any of the current YSCEDC contributors on YSFlight Headquarters (https://www.ysfhq.com/).
 
 # DISCLAIMER
@@ -47,10 +39,9 @@ Prequisites are:
 Open your preferred terminal client and input the following commands in your build area:
 
 ```
-git clone https://github.com/therooftopprinz/ysce_public.git
-git clone https://github.com/therooftopprinz/YSCE.git
+git clone https://github.com/YSCEDC/ysce_public.git
+git clone https://github.com/YSCEDC/YSCE.git
 cd YSCE
-git checkout r36s-sdl-port
 mkdir build
 cd build
 cmake ../src
@@ -59,26 +50,32 @@ cmake --build . --config Release --parallel
 
 CMake looks for a sibling directory named `ysce_public`.
 
-## Build (SDL + desktop GL1)
+## Optional: R36S handheld port (Linux only)
+
+An SDL2 window/game-pad backend and a native EGL/GLES2 renderer for the R36S
+handheld (Mali-G31, dArkOS/PortMaster), originally by therooftopprinz. Both
+options are OFF by default. A default build is not changed by them.
+
+* `-DYSFLIGHT_USE_SDL=ON`: SDL2 window and game-pad backend instead of X11/GLX,
+  plus the handheld controls (pad menu cursor, quit hot key, auto-trim toggle,
+  HUD/panel cycle on key 9, FPS toggle on key Y). Needs SDL2 development files.
+* `-DYSFLIGHT_NATIVE_GLES2=ON`: native EGL/GLES2 renderer and the Mali
+  performance path (per-vertex shading, opaque scenery shader, batched scenery,
+  reduced shadow pass). Implies `YSFLIGHT_USE_SDL`. Needs EGL/GLESv2.
+
+With either option the console server (`ysflight64_nownd`) is not built.
+
+Build on (or cross-compile for) Linux aarch64, from the YSCE folder:
 
 ```sh
-git clone -b r36s-sdl-port https://github.com/therooftopprinz/ysce_public.git
-git clone -b r36s-sdl-port https://github.com/therooftopprinz/YSCE.git
-cd YSCE
-mkdir -p build-sdl && cd build-sdl
-cmake -S ../src -B . -DYSFLIGHT_USE_SDL=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build . --parallel
-```
-
-Binary: `build-sdl/main/ysflight64_gl1`
-
-## Build (native GLES2 / R36S-style)
-
-```sh
-cmake -S ../src -B build-gles2 \
-  -DYSFLIGHT_NATIVE_GLES2=ON \
-  -DCMAKE_BUILD_TYPE=Release
+cmake -S src -B build-gles2 -DYSFLIGHT_NATIVE_GLES2=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build build-gles2 --target ysflight64_gl2 --parallel
 ```
 
-Copy `art/ctlassign.cfg` into the runtime `config/` next to the binary before flying on a handheld. Use `port/YSCE.sh` as the PortMaster launcher.
+Packaging: rename `ysflight64_gl2` to `ysflight64_gles2`, copy
+`art/ctlassign.cfg` into the runtime `config/` folder, and use `port/YSCE.sh`
+as the PortMaster launcher.
+
+Run-time switches (handheld build): `YSGL_PERPIX=1` (per-pixel shading and
+shadow maps), `YS_SHADOW_CASCADES`, `YS_SHADOW_MAP_SIZE`, `YSGL_OPAQUE_FAST=0`,
+`YS_DNM_PREP_CACHE=0`, `YSFPSLOG=1`.

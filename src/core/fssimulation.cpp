@@ -5829,6 +5829,25 @@ void FsSimulation::SimProcessButtonFunction(FSBUTTONFUNCTION fnc,FSUSERCONTROL u
 	case FSBTF_INFLTCONFIG:
 		subMenu.SetSubMenu(this,FSSUBMENU_INFLTCONFIG);
 		break;
+	case FSBTF_CHANGEHUDCOLOR:
+		if(hud->hudCol.Ri()==100 && hud->hudCol.Gi()==255 && hud->hudCol.Bi()==100)
+		{
+			hud->hudCol.SetIntRGB(100,100,255);
+		}
+		else if(hud->hudCol.Ri()==100 && hud->hudCol.Gi()==100 && hud->hudCol.Bi()==255)
+		{
+			hud->hudCol.SetIntRGB(255,255,255);
+		}
+		else if(hud->hudCol.Ri()==255 && hud->hudCol.Gi()==255 && hud->hudCol.Bi()==255)
+		{
+			hud->hudCol.SetIntRGB(255,100,100);
+		}
+		else
+		{
+			hud->hudCol.SetIntRGB(100,255,100);
+		}
+		hud2->SetColor(hud->hudCol);
+		break;
 	case FSBTF_TOGGLEHUD:
 		hudMode=(FSHUDMODE)((hudMode+1)%FSHUD_NUMMODE);
 		switch(hudMode)
@@ -6605,11 +6624,16 @@ void FsSimulation::SimDrawAllScreen(YSBOOL demoMode,YSBOOL showTimer,YSBOOL show
 void FsSimulation::SimDrawScreen(
 	const double& dt, const FsCockpitIndicationSet& cockpitIndicationSet, YSBOOL demoMode, YSBOOL showTimer, YSBOOL showTimeMarker, const ActualViewMode& actualViewMode)
 {
+#ifdef YS_USE_OPENGL_ES2
+	// Handheld GLES2: an object drawn in more than one pass in this frame sets up
+	// its visual (gear, flaps, ...) only once.  Other builds keep the serial at 0,
+	// which makes PrepareVisual() run every time, as FsExistence::Draw() does.
 	++visualPreparationSerial;
 	if(0==visualPreparationSerial)
 	{
 		++visualPreparationSerial;
 	}
+#endif
 
 #ifdef CRASHINVESTIGATION_SIMDRAWSCREEN
 	printf("SIMDRAW-1\n");
@@ -6826,9 +6850,14 @@ void FsSimulation::SimDrawScreen(
 
 		char str[256];
 		sprintf(str,"%.2lf FPS",fps);
+#ifdef YSFLIGHT_USE_SDL
+		// Handheld: top-right corner, clear of the instruments on a small screen.
 		const int textWid=(int)strlen(str)*fsDirectFixedFontRenderer.GetFontWidth();
 		const int margin=4;
 		FsDrawString(wid-textWid-margin,fsDirectFixedFontRenderer.GetFontHeight()+margin,str,YsWhite());
+#else
+		FsDrawString(0,hei-2,str,YsWhite());
+#endif
 	}
 
 
@@ -6852,6 +6881,11 @@ void FsSimulation::SimDrawScreen(
 #endif
 }
 
+#ifdef YS_USE_OPENGL_ES2
+// Handheld GLES2 (R36S) shadow pass: field scenery only in the nearest cascade,
+// coarse LOD for far casters, bounding-box culling against the shadow frustum, and
+// cascade count / map size from FsCommonTexture (1 cascade, 1024x1024 by default).
+// Other builds use the original pass below.
 static double FsShadowCoarseDistance(void)
 {
 	static double distance=-1.0;
@@ -6913,7 +6947,6 @@ void FsSimulation::SimDrawShadowMap(const ActualViewMode &actualViewMode)
 {
 	if(YSTRUE==FsIsShadowMapAvailable() && cfgPtr->drawShadow==YSTRUE)
 	{
-#ifdef YS_USE_OPENGL_ES2
 		// Handheld GLES2 defaults to per-vertex scenery, which never samples the
 		// shadow maps. Filling them still costs a full HNL scenery pass into an FBO.
 		// Skip unless YSGL_PERPIX is on (clouds/explosions are the only samplers).
@@ -6926,7 +6959,7 @@ void FsSimulation::SimDrawShadowMap(const ActualViewMode &actualViewMode)
 			}
 			return;
 		}
-#endif
+
 		auto &commonTexture=FsCommonTexture::GetCommonTexture();
 		commonTexture.ReadyShadowMap();
 
@@ -7039,6 +7072,75 @@ void FsSimulation::SimDrawShadowMap(const ActualViewMode &actualViewMode)
 		}
 	}
 }
+#else
+void FsSimulation::SimDrawShadowMap(const ActualViewMode &actualViewMode)
+{
+	if(YSTRUE==FsIsShadowMapAvailable() && cfgPtr->drawShadow==YSTRUE)
+	{
+		auto& viewPoint = actualViewMode.viewPoint;
+		FsProjection proj;
+		GetProjection(proj, actualViewMode);
+
+		auto &commonTexture=FsCommonTexture::GetCommonTexture();
+		commonTexture.ReadyShadowMap();
+
+		for(int i=0; i<commonTexture.GetMaxNumShadowMap(); ++i)
+		{
+			auto texUnit=commonTexture.GetShadowMapTexture(i);
+			if(nullptr!=texUnit)
+			{
+				auto &projMat=actualViewMode.shadowProjMat[i];
+				auto &viewMat=actualViewMode.shadowViewMat[i];
+				auto texWid=texUnit->GetWidth();
+				auto texHei=texUnit->GetHeight();
+
+				texUnit->BindFrameBuffer();
+
+				FsBeginRenderShadowMap(projMat,viewMat,texWid,texHei);
+
+				field.DrawVisual(viewMat,projMat,YSTRUE, cfgPtr->useOpenGlGroundTexture); // forShadowMap=YSTRUE
+
+				FsAirplane *airSeeker;
+				airSeeker=NULL;
+				while((airSeeker=FindNextAirplane(airSeeker))!=NULL)
+				{
+					if (airSeeker->isSubpixel == YSFALSE && (cfgPtr->shadowOfDeadAirplane == YSTRUE || airSeeker->IsAlive() == YSTRUE))
+					{
+						airSeeker->DrawShadow(viewMat, projMat, YsIdentity4x4());
+						if (cfgPtr->drawOrdinance == YSTRUE)
+						{
+							airSeeker->Prop().DrawOrdinanceVisual(
+								cfgPtr->drawCoarseOrdinance, airSeeker->weaponShapeOverrideStatic, viewMat, projMat, YsVisual::DRAWALL);
+						}
+					}
+				}
+
+				FsGround *gndSeeker;
+				gndSeeker=NULL;
+				while((gndSeeker=FindNextGround(gndSeeker))!=NULL)
+				{
+					if (gndSeeker->isSubpixel == YSFALSE && gndSeeker->Prop().NoShadow() != YSTRUE && (cfgPtr->shadowOfDeadAirplane == YSTRUE || gndSeeker->IsAlive() == YSTRUE))
+					{
+						gndSeeker->DrawShadow(viewMat, projMat, YsIdentity4x4());
+					}
+				}
+				FsEndRenderShadowMap();
+
+				texUnit->Bind(5+i);
+				FsEnableShadowMap(actualViewMode.viewMat,projMat,viewMat,5+i,0+i);
+			}
+		}
+	}
+	else
+	{
+		auto &commonTexture=FsCommonTexture::GetCommonTexture();
+		for(int i=0; i<commonTexture.GetMaxNumShadowMap(); ++i)
+		{
+			FsDisableShadowMap(5+i,0+i);
+		}
+	}
+}
+#endif
 
 void FsSimulation::SimDrawGuiDialog(void) const
 {

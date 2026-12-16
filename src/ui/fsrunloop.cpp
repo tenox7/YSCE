@@ -1897,6 +1897,7 @@ YSBOOL FsRunLoop::RunOneStep(void)
 	printf("%s %d\n",__FUNCTION__,__LINE__);
 #endif
 
+#ifdef YSFLIGHT_USE_SDL
 	// The handheld build has no window close button, so its exit hot key asks
 	// to quit here instead.  Only the menu run mode reports the terminate flag
 	// back to the main loop, so ending the loop has to be done here or the hot
@@ -1906,6 +1907,7 @@ YSBOOL FsRunLoop::RunOneStep(void)
 		this->terminate=YSTRUE;
 		return YSFALSE;
 	}
+#endif
 
 	if(0<runModeStack.GetN())
 	{

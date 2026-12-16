@@ -259,6 +259,8 @@ YSRESULT FsPollJoystick(FsJoystick &joy,int joyId)
 	{
 		int i;
 
+#ifdef YSFLIGHT_USE_SDL
+		// SDL2 (handheld) backend only.
 		// While the pad is moving the menu cursor, the sticks must not also
 		// fly the airplane.  Repeating the last reading leaves the controls
 		// where the pilot left them.
@@ -273,6 +275,7 @@ YSRESULT FsPollJoystick(FsJoystick &joy,int joyId)
 			}
 			return YSOK;
 		}
+#endif
 
 		joystick[joyId].Read();
 
@@ -300,6 +303,7 @@ YSRESULT FsPollJoystick(FsJoystick &joy,int joyId)
 			}
 		}
 
+#ifdef YSFLIGHT_USE_SDL
 		// A stick that is metering throttle must not steer at the same time.
 		// Centre rather than repeat the last value, so that the surface returns
 		// to neutral instead of staying wherever the throttle push left it.
@@ -308,6 +312,7 @@ YSRESULT FsPollJoystick(FsJoystick &joy,int joyId)
 		{
 			joy.axs[suppressAxis]=0.5;
 		}
+#endif
 
 		if(0!=joystick[joyId].hatSwitch[0].exist && 0!=joystick[joyId].hatSwitch[0].GetDiscreteValue())
 		{
@@ -318,8 +323,10 @@ YSRESULT FsPollJoystick(FsJoystick &joy,int joyId)
 			joy.povAngle=(double)deg*YsPi/180.0;
 		}
 
+#ifdef YSFLIGHT_USE_SDL
 		lastReading[joyId]=joy;
 		lastReadingReady[joyId]=YSTRUE;
+#endif
 	}
 
 	return YSERR;

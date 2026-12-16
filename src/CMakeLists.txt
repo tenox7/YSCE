@@ -13,14 +13,27 @@ set(ZLIB_LIBRARY "C:\\Users\\Violet\\vcpkg\\installed\\x64-windows\\lib\\zlib.li
 set(ZLIB_INCLUDE_DIR "C:\\Users\\Violet\\vcpkg\\installed\\x64-windows\\include")
 endif()
 
+# R36S handheld port (therooftopprinz).  Linux only, both OFF by default; a default
+# build (Windows, macOS, Linux X11/GLX) is not affected by either option.
+#   YSFLIGHT_USE_SDL       SDL2 window and game-pad backend (ysce_public fssimplewindow/sdl)
+#                          plus the handheld control behaviour.  Defines YSFLIGHT_USE_SDL.
+#   YSFLIGHT_NATIVE_GLES2  Native EGL/GLES2 renderer for the R36S (Mali-G31).  Implies
+#                          YSFLIGHT_USE_SDL.  Defines YS_USE_OPENGL_ES2 (-> YS_GL_ES2).
+option(YSFLIGHT_USE_SDL "Use SDL2 window backend instead of X11/GLX (Linux only)" OFF)
 option(YSFLIGHT_NATIVE_GLES2 "Build the Linux SDL GL2 renderer directly against EGL/GLES2" OFF)
 if(YSFLIGHT_NATIVE_GLES2)
 	if(NOT UNIX OR APPLE)
 		message(FATAL_ERROR "YSFLIGHT_NATIVE_GLES2 currently supports Linux only")
 	endif()
-	set(YSFLIGHT_USE_SDL ON CACHE BOOL "Use SDL2 window backend instead of X11/GLX" FORCE)
+	set(YSFLIGHT_USE_SDL ON CACHE BOOL "Use SDL2 window backend instead of X11/GLX (Linux only)" FORCE)
 	set(YS_OPENGL_VERSION "OpenGLES2")
 	add_compile_definitions(YS_USE_OPENGL_ES2)
+endif()
+if(YSFLIGHT_USE_SDL)
+	if(NOT UNIX OR APPLE OR ANDROID)
+		message(FATAL_ERROR "YSFLIGHT_USE_SDL currently supports Linux only")
+	endif()
+	add_compile_definitions(YSFLIGHT_USE_SDL)
 endif()
 
 if (MSVC)
@@ -108,7 +121,12 @@ add_subdirectory(ui)
 add_subdirectory(gui)
 
 add_subdirectory(main)
-add_subdirectory(main_consvr)
+if(NOT YSFLIGHT_USE_SDL)
+	# Not built for the handheld port: the console server links fssimplenowindow,
+	# which collides with the SDL2 fssimplewindow that platform/linux pulls in, and
+	# the *_nownd libraries are not built for OpenGL ES 2.
+	add_subdirectory(main_consvr)
+endif()
 if(NOT YSFLIGHT_NATIVE_GLES2)
 	add_subdirectory(main_demoOnly)
 endif()

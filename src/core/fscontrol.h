@@ -118,7 +118,7 @@ enum FSBUTTONFUNCTION
 
 	FSBTF_OPENSUBWINDOWMENU,             //  Open Sub Window Menu
 
-	FSBTF_TOGGLEHUD,                     //  Cycle HUD+panel / panel only / HUD only
+	FSBTF_CHANGEHUDCOLOR,                //  Change HUD color
 	FSBTF_PAUSE,                         //  Pause
 
 	FSBTF_GHOSTVIEW,                     //  Ghost mode.
@@ -173,6 +173,7 @@ enum FSBUTTONFUNCTION
 	FSBTF_LIVEMAPZOOM,                   // Live Map Zoom (Shift=out)
 
 	FSBTF_TOGGLEFPS,                     // Show/hide the frames-per-second counter
+	FSBTF_TOGGLEHUD,                     // Cycle HUD+panel / panel only / HUD only
 
 	FSBTF_NUMBUTTONFUNCTION
 };
@@ -230,7 +231,7 @@ private:
 public:
 	YSBOOL ctlVectorMarker;
 
-	YSBOOL autoTrimMode;
+	YSBOOL autoTrimMode;  // Continuous auto trim.  Toggled by FSBTF_AUTOTRIM only in the SDL2 (handheld) build.
 
 
 	double ctlElevator,ctlElvTrim,ctlRudder,ctlAileron;
