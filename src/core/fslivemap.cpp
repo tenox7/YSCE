@@ -3,6 +3,9 @@
 #include <stdlib.h>
 #if defined(YS_USE_OPENGL_ES2)
 // OpenGL ES 2 build: no fixed-function GL, so the map is not cached in a texture.
+#elif defined(_WIN32)
+#include <windows.h>
+#include <GL/gl.h>
 #elif !defined(__APPLE__)
 #include <GL/gl.h>
 #else
