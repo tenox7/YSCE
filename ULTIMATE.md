@@ -50,6 +50,7 @@ Without `MACOS_SIGN_IDENTITY` the DMG is ad-hoc signed. CI uses secrets
 | iateacake PR #113, `implement-artifact-upload` | CI: Windows build + artifacts (now also Linux, macOS DMG, tag releases) |
 | adyoull/riscos-ysflight | Missing includes, unaligned network floats (ARM), quiet formation AP, optional server list `-DYS_NO_SERVER_LIST=ON` |
 | this branch | Xcode 26 / CMake 4 fixes, python3, system curl fallback, signing + notarization script |
+| this branch | Fix carrier/aircraft .dat paths uppercased (failed on case-sensitive disks); fix live map flicker on GL2 |
 
 ## Included (ysce_public)
 

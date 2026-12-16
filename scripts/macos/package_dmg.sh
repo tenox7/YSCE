@@ -68,6 +68,11 @@ else
 	exit 0
 fi
 
+# hdiutil sometimes leaves a diskimages-helper holding the DMG; notarytool then hangs.
+for p in $(lsof -t "$DMG" 2>/dev/null); do
+	ps -o comm= -p "$p" | grep -q diskimages-helper && { echo "killing stale diskimages-helper $p"; kill -9 "$p"; }
+done
+
 echo "== Notarizing (this can take a few minutes)"
 xcrun notarytool submit "$DMG" "${NOTARY[@]}" --wait
 xcrun stapler staple "$DMG"
