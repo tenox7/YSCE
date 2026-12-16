@@ -39,6 +39,7 @@ Without `MACOS_SIGN_IDENTITY` the DMG is ad-hoc signed. CI uses secrets
 | upstream `Quality-of-Life-updates` | 3-axis ghost view, key-assign lists only present joysticks |
 | upstream `Code-cleanup` | Weapon cleanup, game folder reorg, [SOJI] stock prefix, more fixes |
 | upstream `add-clock-impl` | YsClock / FsTime world clock (ported from Win32 GetTickCount to std::chrono) |
+| Skipper PR #77 day/night cycle | Opt-in (`DAYLENG` min, `DAYTIME` rad; config dialog). Moon commit and global sky/cloud rewrites left out |
 | upstream `radar-altimiter` | Radar altimeter |
 | upstream `hud-colours` | HUD colour option (finished: config, dialog, 2D + 3D HUD) |
 | upstream `update-gitignore`, `camera-zoom-stick-fix` | (camera fix already superseded upstream) |
