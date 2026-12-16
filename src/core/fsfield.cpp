@@ -130,6 +130,11 @@ void FsField::DrawVisual(const YsMatrix4x4& viewMat, const YsMatrix4x4& projMat,
 {
 	auto& commonTexture = FsCommonTexture::GetCommonTexture();
 
+#ifdef YS_USE_OPENGL_ES2
+	// Handheld GLES2: the ground tile texture is always loaded.
+	(void)useOpenGlGroundTexture;
+	commonTexture.LoadGroundTileTexture();
+#else
 	if (useOpenGlGroundTexture == YSTRUE)
 	{
 		commonTexture.LoadGroundTileTexture();
@@ -138,6 +143,7 @@ void FsField::DrawVisual(const YsMatrix4x4& viewMat, const YsMatrix4x4& projMat,
 	{
 		commonTexture.UnloadGroundTileTexture();
 	}
+#endif
 
 	commonTexture.LoadRunwayLightTexture();
 	

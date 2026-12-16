@@ -250,7 +250,9 @@ void FsWeapon::Draw(
 			if (lifeRemain > YsTolerance)
 			{
 				glDisable(GL_CULL_FACE);
+#ifndef YS_GL_ES2  // Fixed-function state; does not exist in OpenGL ES 2.
 				glEnable(GL_LIGHTING);
+#endif
 				if (coarse != YSTRUE)
 				{
 					if (flare != nullptr)

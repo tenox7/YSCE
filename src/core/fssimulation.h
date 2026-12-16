@@ -191,6 +191,16 @@ public:
 		FSISS_3DHUD=4,
 		FSISS_3DINSTPANEL=8
 	};
+	// Cycled by FSBTF_TOGGLEHUD.  HUDONLY forces a HUD on even for the aircraft
+	// that ask for an instrument panel instead of one (INSTPANL in the .dat),
+	// which is the only way to get a HUD in an airliner or a warbird.
+	enum FSHUDMODE
+	{
+		FSHUD_HUDANDPANEL,
+		FSHUD_PANELONLY,
+		FSHUD_HUDONLY,
+		FSHUD_NUMMODE
+	};
 
 	class ViewModeAndIndex
 	{
@@ -273,6 +283,7 @@ public:
 	mutable int nFrameForFpsCount;
 	mutable double lastFpsUpdateTime,nextFpsUpdateTime;
 	mutable double fps;
+	mutable unsigned long long visualPreparationSerial;
 
 protected:
 	char systemMessage[256];
@@ -305,6 +316,7 @@ protected:
 	YSBOOL pause;
 	YSBOOL canContinue;
 	YSBOOL playingReplay;
+	FSHUDMODE hudMode;
 
 	FSENVIRONMENT env;
 	YsColor fogColor;
@@ -916,6 +928,7 @@ protected:
 	void SimCheckEndOfSimulation(void);
 	void SimCheckEndOfFlightRecord(void);
 	void SimControlByUser(const double &dt,FSUSERCONTROL userControl);
+	void AutoTrim(class FsAirplane &air,const double &dt);
 	void SimPlayerAircraftGetTrouble(void);
 	void SendAircraftRandomTrouble(FsAirplane &air,int reliability,YSBOOL record);
 	void SendAircraftTrouble(FsAirplane &air,FSAIRCRAFTTROUBLE trouble,YSBOOL record);
@@ -953,6 +966,7 @@ protected:
 	class FsProjection SimDrawPrepareRange(const ActualViewMode &actualViewMode,const double &nearZ,const double &farZ);
 	class FsProjection SimDrawPrepareNormal(const ActualViewMode &actualViewMode); // OpenGL Only
 	void SimDrawBackground(const ActualViewMode &actualViewMode,const FsProjection &proj) const;
+	void SimDrawGroundMesh(const ActualViewMode &actualViewMode) const;
 	void SimDrawMap(const ActualViewMode &actualViewMode,const FsProjection &prj,const double &elvMin,const double &elvMax) const;
 	void SimDrawJoystick(const ActualViewMode &actualViewMode) const;
 	void SimDrawForeground(const ActualViewMode &actualViewMode,const class FsProjection &proj,const FsCockpitIndicationSet &cockpitIndicationSet,YSBOOL demoMode,YSBOOL showTimer,YSBOOL showTimeMarker) const;

@@ -321,6 +321,10 @@ void FsGroundSky::DrawGroundMesh(const YsVec3 &pos,const YsAtt3 &att,const YsCol
 	glStencilFunc(GL_EQUAL,0,255);
 
 	auto &commonTexture=FsCommonTexture::GetCommonTexture();
+#ifdef YS_GL_ES2
+	// Handheld GLES2: FsField::DrawVisual keeps the ground tile texture loaded.
+	(void)useOpenGlGroundTexture;
+#else
 	if (useOpenGlGroundTexture == YSTRUE)
 	{
 		commonTexture.LoadGroundTileTexture();
@@ -329,6 +333,7 @@ void FsGroundSky::DrawGroundMesh(const YsVec3 &pos,const YsAtt3 &att,const YsCol
 	{
 		commonTexture.UnloadGroundTileTexture();
 	}
+#endif
 
 	auto gndTileUnitPtr=commonTexture.GetGroundTileTexture();
 

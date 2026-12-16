@@ -2,6 +2,7 @@
 #include <ysclass.h>
 #include <ysunitconv.h>
 #include "fs.h"
+#include <string>
 #include "graphics/common/fsopengl.h"
 
 #include "fshud2.h"
@@ -631,6 +632,13 @@ void FsHud2::DrawAutoPilot(const double &x0,const double &y0,const double &wid,c
 	const float x=(float)x0+fontWid/2.0f;
 	const float y=(float)(y0+hei*0.1);
 	FsAddWireFontVertexBuffer(lineVtxBuf,lineColBuf,triVtxBuf,triColBuf,x,y,zPlane,"AUTO",hudCol,fontWid,fontHei);
+}
+
+void FsHud2::DrawAutoTrim(const double &x0,const double &y0,const double &fontWid,const double &fontHei)
+{
+	FsAddWireFontVertexBuffer(
+	    lineVtxBuf,lineColBuf,triVtxBuf,triColBuf,
+	    (float)x0,(float)y0,zPlane,"A/TRIM",hudCol,(float)fontWid,(float)fontHei);
 }
 
 void FsHud2::DrawMachAndG(const double &x0,const double &y0,const double &fontWid,const double &fontHei,const double &mach,const double &g)

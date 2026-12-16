@@ -3,6 +3,7 @@
 #include <ysport.h>
 #include <fsgui.h>
 #include <assert.h>
+#include <stdlib.h>
 
 #include <ysglparticlemanager.h>
 
@@ -175,9 +176,11 @@ FsSimulation::FsSimulation(FsWorld *w) : airplaneList(FsAirplaneAllocator),groun
 	SetTerminate(YSFALSE);
 	SetPause(YSFALSE);
 	canContinue=YSTRUE;
+	hudMode=FSHUD_HUDANDPANEL;
 
 	escKeyCount=0;
 	currentTime=0.0;
+	visualPreparationSerial=0;
 	aircraftTroubleTimer=0.0;
 	lastTime=0;
 	mainWindowViewmode=FSCOCKPITVIEW;
@@ -4819,6 +4822,35 @@ void FsSimulation::SimCheckEndOfFlightRecord(void)
 	}
 }
 
+/* Auto trim, after INAV's servo auto trim: instead of snapshotting the stick
+   once, the trim keeps walking towards the elevator the pilot is holding, so
+   the pilot ends up holding nothing.  It stands down while the aeroplane is
+   being manoeuvred - a hard pull or a banked turn is not a mistrim, and
+   absorbing one would leave the aeroplane trimmed into a pull-up. */
+void FsSimulation::AutoTrim(FsAirplane &air,const double &dt)
+{
+	const double absorbPerSecond=0.5;
+	const double manoeuvreInput=0.5;
+	const double turnInput=0.15;
+	const double maxBank=YsPi/6.0;
+
+	const FSFLIGHTSTATE sta=air.Prop().GetFlightState();
+	if(FSGROUND==sta || FSGROUNDSTATIC==sta)
+	{
+		return;
+	}
+	if(manoeuvreInput<YsAbs(userInput.ctlElevator) ||
+	   turnInput<YsAbs(userInput.ctlAileron) ||
+	   turnInput<YsAbs(userInput.ctlRudder) ||
+	   maxBank<YsAbs(air.GetAttitude().b()))
+	{
+		return;
+	}
+
+	userInput.ctlElvTrim=YsBound(
+	    userInput.ctlElvTrim+userInput.ctlElevator*absorbPerSecond*dt,-1.0,1.0);
+}
+
 void FsSimulation::SimControlByUser(const double &dt,FSUSERCONTROL userControl)
 {
 	int mx,my;
@@ -5157,6 +5189,10 @@ void FsSimulation::SimControlByUser(const double &dt,FSUSERCONTROL userControl)
 			if(YSTRUE==ctlAssign.IsButtonPressed(FSBTF_TRIMDOWN,joy))
 			{
 				userInput.ctlElvTrim=YsSmaller(userInput.ctlElvTrim-0.025*dt, 1.0);
+			}
+			if(YSTRUE==userInput.autoTrimMode)
+			{
+				AutoTrim(*playerPlane,dt);
 			}
 			if(YSTRUE==ctlAssign.IsButtonPressed(FSBTF_TURRETLEFT,joy))
 			{
@@ -5954,6 +5990,28 @@ void FsSimulation::SimProcessButtonFunction(FSBUTTONFUNCTION fnc,FSUSERCONTROL u
 		}
 		hud2->SetColor(hud->hudCol);
 		break;
+	case FSBTF_TOGGLEHUD:
+		hudMode=(FSHUDMODE)((hudMode+1)%FSHUD_NUMMODE);
+		switch(hudMode)
+		{
+		case FSHUD_PANELONLY:
+			AddTimedMessage("INSTRUMENT PANEL ONLY");
+			break;
+		case FSHUD_HUDONLY:
+			AddTimedMessage("HUD ONLY");
+			break;
+		default:
+			AddTimedMessage("HUD AND INSTRUMENT PANEL");
+			break;
+		}
+		break;
+	case FSBTF_TOGGLEFPS:
+		YsFlip(cfgPtr->showFps);
+		if(YSTRUE!=cfgPtr->showFps)
+		{
+			AddTimedMessage("FPS COUNTER OFF");
+		}
+		break;
 	case FSBTF_PAUSE:
 		if(netServer==NULL && netClient==NULL && userControl!=FSUSC_DISABLE)
 		{
@@ -6708,6 +6766,17 @@ void FsSimulation::SimDrawAllScreen(YSBOOL demoMode,YSBOOL showTimer,YSBOOL show
 void FsSimulation::SimDrawScreen(
 	const double& dt, const FsCockpitIndicationSet& cockpitIndicationSet, YSBOOL demoMode, YSBOOL showTimer, YSBOOL showTimeMarker, const ActualViewMode& actualViewMode)
 {
+#ifdef YS_USE_OPENGL_ES2
+	// Handheld GLES2: an object drawn in more than one pass in this frame sets up
+	// its visual (gear, flaps, ...) only once.  Other builds keep the serial at 0,
+	// which makes PrepareVisual() run every time, as FsExistence::Draw() does.
+	++visualPreparationSerial;
+	if(0==visualPreparationSerial)
+	{
+		++visualPreparationSerial;
+	}
+#endif
+
 #ifdef CRASHINVESTIGATION_SIMDRAWSCREEN
 	printf("SIMDRAW-1\n");
 #endif
@@ -6910,6 +6979,12 @@ void FsSimulation::SimDrawScreen(
 			nFrameForFpsCount = 0;
 			lastFpsUpdateTime = fpsTimer;
 			nextFpsUpdateTime = fpsTimer + 0.500;
+
+			if(NULL!=getenv("YSFPSLOG") && 1.0<fps)
+			{
+				printf("YSFPS %.2lf\n",fps);
+				fflush(stdout);
+			}
 		}
 	}
 
@@ -6924,7 +6999,14 @@ void FsSimulation::SimDrawScreen(
 
 		char str[256];
 		sprintf(str,"%.2lf FPS",fps);
+#ifdef YSFLIGHT_USE_SDL
+		// Handheld: top-right corner, clear of the instruments on a small screen.
+		const int textWid=(int)strlen(str)*fsDirectFixedFontRenderer.GetFontWidth();
+		const int margin=4;
+		FsDrawString(wid-textWid-margin,fsDirectFixedFontRenderer.GetFontHeight()+margin,str,YsWhite());
+#else
 		FsDrawString(0,hei-2,str,YsWhite());
+#endif
 	}
 
 
@@ -6948,6 +7030,198 @@ void FsSimulation::SimDrawScreen(
 #endif
 }
 
+#ifdef YS_USE_OPENGL_ES2
+// Handheld GLES2 (R36S) shadow pass: field scenery only in the nearest cascade,
+// coarse LOD for far casters, bounding-box culling against the shadow frustum, and
+// cascade count / map size from FsCommonTexture (1 cascade, 1024x1024 by default).
+// Other builds use the original pass below.
+static double FsShadowCoarseDistance(void)
+{
+	static double distance=-1.0;
+	if(distance<0.0)
+	{
+		distance=250.0;
+		if(const char *env=getenv("YS_SHADOW_COARSE_DISTANCE"))
+		{
+			distance=atof(env);
+		}
+	}
+	return distance;
+}
+
+static double FsShadowMinProjectedPixel(void)
+{
+	static double minPixel=-1.0;
+	if(minPixel<0.0)
+	{
+		minPixel=1.5;
+		if(const char *env=getenv("YS_SHADOW_MIN_PIXELS"))
+		{
+			minPixel=YsGreater(0.0,atof(env));
+		}
+	}
+	return minPixel;
+}
+
+static int FsShadowFieldCascadeCount(void)
+{
+	static int nCascade=-1;
+	if(nCascade<0)
+	{
+		nCascade=1;
+		if(const char *env=getenv("YS_SHADOW_FIELD_CASCADES"))
+		{
+			nCascade=YsBound(atoi(env),0,3);
+		}
+	}
+	return nCascade;
+}
+
+static YSBOOL FsIsShadowCasterVisible(
+    const FsExistence &obj,const YsMatrix4x4 &viewMat,const YsMatrix4x4 &projMat)
+{
+	const YsVec3 *collisionBbx=obj.GetCollisionShellBbx();
+	YsVec3 bbx[2]={collisionBbx[0],collisionBbx[1]};
+
+	const YsVec3 cen=(bbx[0]+bbx[1])/2.0;
+	const YsVec3 half=(bbx[1]-bbx[0])*0.625;
+	bbx[0]=cen-half;
+	bbx[1]=cen+half;
+
+	const YsMatrix4x4 viewModelTfm=viewMat*obj.GetMatrix();
+	return YsIsBoundingBoxVisible(bbx,viewModelTfm,projMat);
+}
+
+void FsSimulation::SimDrawShadowMap(const ActualViewMode &actualViewMode)
+{
+	if(YSTRUE==FsIsShadowMapAvailable() && cfgPtr->drawShadow==YSTRUE)
+	{
+		// Handheld GLES2 defaults to per-vertex scenery, which never samples the
+		// shadow maps. Filling them still costs a full HNL scenery pass into an FBO.
+		// Skip unless YSGL_PERPIX is on (clouds/explosions are the only samplers).
+		const char *perPixEnv=getenv("YSGL_PERPIX");
+		if(NULL==perPixEnv || 0==atoi(perPixEnv))
+		{
+			for(int i=0; i<ActualViewMode::NUM_SHADOW_MAP; ++i)
+			{
+				FsDisableShadowMap(5+i,i);
+			}
+			return;
+		}
+
+		auto &commonTexture=FsCommonTexture::GetCommonTexture();
+		commonTexture.ReadyShadowMap();
+
+		auto &viewPoint=actualViewMode.viewPoint;
+		const int nShadowMap=(int)commonTexture.GetMaxNumShadowMap();
+		const double coarseDistance=FsShadowCoarseDistance();
+
+		for(int i=0; i<nShadowMap; ++i)
+		{
+			auto texUnit=commonTexture.GetShadowMapTexture(i);
+			if(nullptr!=texUnit)
+			{
+				auto &projMat=actualViewMode.shadowProjMat[i];
+				auto &viewMat=actualViewMode.shadowViewMat[i];
+				auto texWid=texUnit->GetWidth();
+				auto texHei=texUnit->GetHeight();
+
+				texUnit->BindFrameBuffer();
+
+				FsBeginRenderShadowMap(projMat,viewMat,texWid,texHei);
+
+				// Static field scenery is expensive and was formerly repeated for
+				// every cascade.  Keep it in the nearest map only by default.
+				if(i<FsShadowFieldCascadeCount())
+				{
+					field.DrawVisual(viewMat,projMat,YSTRUE,cfgPtr->useOpenGlGroundTexture);
+				}
+
+				const double shadowVolumeRadius=
+				    (0==i ? YsBound(actualViewMode.viewTargetDist,30.0,200.0) :
+				     1==i ? 1500.0 : 12000.0);
+
+				FsAirplane *airSeeker;
+				airSeeker=NULL;
+				while((airSeeker=FindNextAirplane(airSeeker))!=NULL)
+				{
+					if(YSTRUE==airSeeker->isSubpixel ||
+					   (cfgPtr->shadowOfDeadAirplane!=YSTRUE && airSeeker->IsAlive()!=YSTRUE))
+					{
+						continue;
+					}
+
+					const double radius=airSeeker->GetApproximatedCollideRadius();
+					const double projectedPixel=radius*(double)texHei/shadowVolumeRadius;
+					if(projectedPixel<FsShadowMinProjectedPixel() ||
+					   YSTRUE!=FsIsShadowCasterVisible(*airSeeker,viewMat,projMat))
+					{
+						continue;
+					}
+
+					const double distSq=(airSeeker->GetPosition()-viewPoint).GetSquareLength();
+					const int shadowLod=
+					    (0<i || (0.0<coarseDistance && coarseDistance*coarseDistance<distSq) ? 1 : 0);
+					airSeeker->PrepareVisual(shadowLod,viewPoint,worldClock->currTime,visualPreparationSerial);
+					airSeeker->DrawShadowPrepared(shadowLod,viewMat,projMat,YsIdentity4x4());
+					if(cfgPtr->drawOrdinance==YSTRUE)
+					{
+						airSeeker->Prop().DrawOrdinanceVisual(
+						    (0!=shadowLod ? YSTRUE : cfgPtr->drawCoarseOrdinance),
+						    airSeeker->weaponShapeOverrideStatic,viewMat,projMat,YsVisual::DRAWALL);
+					}
+				}
+
+				FsGround *gndSeeker;
+				gndSeeker=NULL;
+				while((gndSeeker=FindNextGround(gndSeeker))!=NULL)
+				{
+					if(YSTRUE==gndSeeker->isSubpixel ||
+					   (cfgPtr->shadowOfDeadAirplane!=YSTRUE && gndSeeker->IsAlive()!=YSTRUE))
+					{
+						continue;
+					}
+					if(gndSeeker->Prop().NoShadow()==YSTRUE)
+					{
+						continue;
+					}
+
+					const double radius=gndSeeker->GetApproximatedCollideRadius();
+					const double projectedPixel=radius*(double)texHei/shadowVolumeRadius;
+					if(projectedPixel<FsShadowMinProjectedPixel() ||
+					   YSTRUE!=FsIsShadowCasterVisible(*gndSeeker,viewMat,projMat))
+					{
+						continue;
+					}
+
+					const double distSq=(gndSeeker->GetPosition()-viewPoint).GetSquareLength();
+					const int shadowLod=
+					    (0<i || (0.0<coarseDistance && coarseDistance*coarseDistance<distSq) ? 1 : 0);
+					gndSeeker->PrepareVisual(shadowLod,viewPoint,worldClock->currTime,visualPreparationSerial);
+					gndSeeker->DrawShadowPrepared(shadowLod,viewMat,projMat,YsIdentity4x4());
+				}
+
+				FsEndRenderShadowMap();
+
+				texUnit->Bind(5+i);
+				FsEnableShadowMap(actualViewMode.viewMat,projMat,viewMat,5+i,0+i);
+			}
+		}
+
+		for(int i=nShadowMap; i<ActualViewMode::NUM_SHADOW_MAP; ++i)
+		{
+			FsDisableShadowMap(5+i,i);
+		}
+	}
+	else
+	{
+		for(int i=0; i<ActualViewMode::NUM_SHADOW_MAP; ++i)
+		{
+			FsDisableShadowMap(5+i,i);
+		}
+	}
+}
+#else
 void FsSimulation::SimDrawShadowMap(const ActualViewMode &actualViewMode)
 {
 	if(YSTRUE==FsIsShadowMapAvailable() && cfgPtr->drawShadow==YSTRUE)
@@ -7015,6 +7289,7 @@ void FsSimulation::SimDrawShadowMap(const ActualViewMode &actualViewMode)
 		}
 	}
 }
+#endif
 
 void FsSimulation::SimDrawGuiDialog(void) const
 {
@@ -7388,34 +7663,46 @@ void FsSimulation::SimDrawBackground(const ActualViewMode &actualViewMode,const 
 		groundSky->DrawCrappy(actualViewMode.viewPoint,gnd,sky,farZ,gndSpecular);
 	}
 
-	// 2016/11/26 To reduce the number of fragments,
-	//            DrawGroundMesh only draws pixels where stencil value is equal to zero.
-	//            SimDrawMap must increment the stencil value in each pixel.
+	SimDrawGroundMesh(actualViewMode);
+}
+
+// 2016/11/26 To reduce the number of fragments, DrawGroundMesh only draws
+//            pixels whose stencil value is zero, which SimDrawMap was meant to
+//            increment.  The GLES2 context is handed no stencil bits, so the
+//            test always passes and the mesh is drawn in full.
+void FsSimulation::SimDrawGroundMesh(const ActualViewMode &actualViewMode) const
+{
+	auto gnd=gndColor;
+	YSBOOL gndSpecular=this->gndSpecular;
+	if(FSNIGHT==env)
 	{
-		int div;
-		auto y=actualViewMode.viewPoint.y();
-		if(y>2700.0)
-		{
-			div=4050;
-		}
-		else if(y>900.0)
-		{
-			div=1350;
-		}
-		else if(y>300.0)
-		{
-			div=450;
-		}
-		else if(y>100.0)
-		{
-			div=150;
-		}
-		else
-		{
-			div=50;
-		}
-		groundSky->DrawGroundMesh(actualViewMode.viewPoint,actualViewMode.viewAttitude,gnd,div,gndSpecular, cfgPtr->useOpenGlGroundTexture);
+		gnd.SetDoubleRGB(gnd.Rd()*0.1,gnd.Gd()*0.1,gnd.Bd()*0.1);
+		gndSpecular=YSFALSE;
 	}
+
+	int div;
+	auto y=actualViewMode.viewPoint.y();
+	if(y>2700.0)
+	{
+		div=4050;
+	}
+	else if(y>900.0)
+	{
+		div=1350;
+	}
+	else if(y>300.0)
+	{
+		div=450;
+	}
+	else if(y>100.0)
+	{
+		div=150;
+	}
+	else
+	{
+		div=50;
+	}
+	groundSky->DrawGroundMesh(actualViewMode.viewPoint,actualViewMode.viewAttitude,gnd,div,gndSpecular,cfgPtr->useOpenGlGroundTexture);
 }
 
 void FsSimulation::SimDrawMap(const ActualViewMode &actualViewMode,const FsProjection &proj,const double &elvMin,const double &elvMax) const
@@ -7493,19 +7780,23 @@ void FsSimulation::SimDrawAirplane(const ActualViewMode &actualViewMode,const Fs
 						lodDist *= viewMagUser; // 2006/08/01
 						if ((airPos - viewPoint).GetSquareLength() < lodDist * lodDist)
 						{
-							seeker->Draw(0, actualViewMode.viewMat, proj.GetMatrix(), viewPoint, drawFlag, worldClock->currTime);
+							seeker->PrepareVisual(0,viewPoint,worldClock->currTime,visualPreparationSerial);
+							seeker->DrawPrepared(0,actualViewMode.viewMat,proj.GetMatrix(),drawFlag);
 						}
 						else
 						{
-							seeker->Draw(1, actualViewMode.viewMat, proj.GetMatrix(), viewPoint, drawFlag, worldClock->currTime);
+							seeker->PrepareVisual(1,viewPoint,worldClock->currTime,visualPreparationSerial);
+							seeker->DrawPrepared(1,actualViewMode.viewMat,proj.GetMatrix(),drawFlag);
 							drawCoarseOrdinance = YSTRUE;
 						}
 						break;
 					case 1: // Always High Quality
-						seeker->Draw(0, actualViewMode.viewMat, proj.GetMatrix(), viewPoint, drawFlag, worldClock->currTime);
+						seeker->PrepareVisual(0,viewPoint,worldClock->currTime,visualPreparationSerial);
+						seeker->DrawPrepared(0,actualViewMode.viewMat,proj.GetMatrix(),drawFlag);
 						break;
 					case 2: // Always Coarse
-						seeker->Draw(1, actualViewMode.viewMat, proj.GetMatrix(), viewPoint, drawFlag, worldClock->currTime);
+						seeker->PrepareVisual(1,viewPoint,worldClock->currTime,visualPreparationSerial);
+						seeker->DrawPrepared(1,actualViewMode.viewMat,proj.GetMatrix(),drawFlag);
 						break;
 					case 3: // Super-coarse
 						seeker->UntransformedCollisionShell().Draw(
@@ -7658,18 +7949,22 @@ void FsSimulation::SimDrawGround(const ActualViewMode &actualViewMode,const FsPr
 				case 0: // Default
 					if((seeker->GetPosition()-viewPoint).GetSquareLength()<(seeker->Prop().GetOutsideRadius() * seeker->Prop().GetOutsideRadius())*400.0)
 					{
-						seeker->Draw(0,viewMat,proj.GetMatrix(),viewPoint,drawFlag, worldClock->currTime);
+						seeker->PrepareVisual(0,viewPoint,worldClock->currTime,visualPreparationSerial);
+						seeker->DrawPrepared(0,viewMat,proj.GetMatrix(),drawFlag);
 					}
 					else
 					{
-						seeker->Draw(1,viewMat,proj.GetMatrix(),viewPoint,drawFlag, worldClock->currTime);
+						seeker->PrepareVisual(1,viewPoint,worldClock->currTime,visualPreparationSerial);
+						seeker->DrawPrepared(1,viewMat,proj.GetMatrix(),drawFlag);
 					}
 					break;
 				case 1: // Always High Quality
-					seeker->Draw(0,viewMat,proj.GetMatrix(),viewPoint,drawFlag, worldClock->currTime);
+					seeker->PrepareVisual(0,viewPoint,worldClock->currTime,visualPreparationSerial);
+					seeker->DrawPrepared(0,viewMat,proj.GetMatrix(),drawFlag);
 					break;
 				case 2: // Always Coarse
-					seeker->Draw(1,viewMat,proj.GetMatrix(),viewPoint,drawFlag, worldClock->currTime);
+					seeker->PrepareVisual(1,viewPoint,worldClock->currTime,visualPreparationSerial);
+					seeker->DrawPrepared(1,viewMat,proj.GetMatrix(),drawFlag);
 					break;
 				case 3: // Super-coarse
 					seeker->UntransformedCollisionShell().Draw(
@@ -8773,6 +9068,11 @@ void FsSimulation::SimDrawHud3d(const YsVec3 &fakeViewPos,const YsAtt3 &instView
 				inst.rudder);
 
 			hud2->DrawElevatorTrim(-1.0,-0.7,0.05,0.60,inst.elevatorTrim);
+
+			if(YSTRUE==userInput.autoTrimMode)
+			{
+				hud2->DrawAutoTrim(-1.06,-0.06,0.03,0.045);
+			}
 
 			hud2->DrawMachAndG(-1.05,0.2-0.02,0.02,0.03,inst.mach,inst.gForce);
 
@@ -10222,7 +10522,12 @@ void FsSimulation::GetProjection(FsProjection &prj,const ActualViewMode &actualV
 		lastProjection = &lastProjMainWindow;
 	}
 
-	if(actualViewMode.centerThisCamera == YSFALSE && NULL != playerPlane)
+	if(FSHUD_HUDONLY==hudMode && FSCOCKPITVIEW==actualViewMode.actualViewMode)
+	{
+		prj.cx=wid/2;
+		prj.cy=hei/2;
+	}
+	else if(actualViewMode.centerThisCamera == YSFALSE && NULL != playerPlane)
 	{
 		const YsVec2 scrnCen = playerPlane->Prop().GetScreenCenter();
 		prj.cx = (int)((double)wid * (1.0 + scrnCen.x()) / 2.0);
@@ -10874,11 +11179,14 @@ void FsSimulation::SimDecideViewpoint_Air(ActualViewMode &actualViewMode,FSVIEWM
 
 			actualViewMode.viewAttitude=playerPlane->GetAttitude();
 
-			const YsAtt3 &neutAtt=playerPlane->Prop().GetNeutralHeadDirection();
+			if(FSHUD_HUDONLY!=hudMode)
+			{
+				const YsAtt3 &neutAtt=playerPlane->Prop().GetNeutralHeadDirection();
 
-			actualViewMode.viewAttitude.YawLeft(neutAtt.h());
-			actualViewMode.viewAttitude.NoseUp(neutAtt.p());
-			actualViewMode.viewAttitude.SetB(actualViewMode.viewAttitude.b()+neutAtt.b());
+				actualViewMode.viewAttitude.YawLeft(neutAtt.h());
+				actualViewMode.viewAttitude.NoseUp(neutAtt.p());
+				actualViewMode.viewAttitude.SetB(actualViewMode.viewAttitude.b()+neutAtt.b());
+			}
 
 			actualViewMode.viewAttitude.YawLeft(userInput.viewHdg);
 			actualViewMode.viewAttitude.NoseUp(userInput.viewPch);
@@ -14440,6 +14748,22 @@ unsigned int FsSimulation::GetInstrumentDrawSwitch(const ActualViewMode &actualV
 				sw&=~FSISS_3DINSTPANEL;
 			}
 		}
+	}
+
+	// Applied last so that it overrides the per-aircraft and per-view
+	// switches above: FSHUD_HUDONLY has to be able to add a HUD the
+	// aircraft never asked for, not just take one away.
+	switch(hudMode)
+	{
+	case FSHUD_PANELONLY:
+		sw&=~(FSISS_3DHUD|FSISS_2DHUD);
+		break;
+	case FSHUD_HUDONLY:
+		sw&=~FSISS_3DINSTPANEL;
+		sw|=(YSTRUE==cfgPtr->useSimpleHud ? FSISS_2DHUD : FSISS_3DHUD);
+		break;
+	default:
+		break;
 	}
 
 	return sw;

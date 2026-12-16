@@ -46,6 +46,8 @@ void FsFlightControl::Initialize(void)
 	ctlRudder=0.0;
 	ctlAileron=0.0;
 
+	autoTrimMode=YSFALSE;
+
 	ctlFireWeaponButtonExt=YSFALSE;
 	ctlFireGunButtonExt=YSFALSE;
 	ctlFireAAMButtonExt=YSFALSE;
@@ -153,7 +155,12 @@ YSRESULT FsFlightControl::ProcessButtonFunction(const double &/*cTime*/,FsExiste
 	// case FSBTF_TRIMDOWN:                      //  Elevator Trim Down  Processed in SimControlByUser.  Effect depends on dt.
 	//	breauk;
 	case FSBTF_AUTOTRIM:                      //  Auto Trim
+#ifdef YSFLIGHT_USE_SDL
+		// Handheld: toggle continuous auto trim (see FsSimulation::AutoTrim).
+		YsFlip(autoTrimMode);
+#else
 		ctlElvTrim=YsBound(ctlElvTrim+ctlElevator,-1.0,1.0);
+#endif
 		return YSOK;
 	case FSBTF_THROTTLEUP:                    //  Throttle Add Power
 		ctlThrottle=YsSmaller(ctlThrottle+0.05,1.0);
@@ -325,12 +332,21 @@ YSRESULT FsFlightControl::ProcessButtonFunction(const double &/*cTime*/,FsExiste
 	case FSBTF_SPOILER:                       //  Spoiler Extend/Retract
 		ctlSpoiler=(ctlSpoiler<0.5 ? 1.0 : 0.0);
 		return YSOK;
+#ifdef YSFLIGHT_USE_SDL
+	case FSBTF_SPOILEREXTEND:                 //  Spoiler Extend (handheld: 5 steps)
+		ctlSpoiler=YsSmaller(ctlSpoiler+0.20,1.0);
+		return YSOK;
+	case FSBTF_SPOILERRETRACT:                //  Spoiler Retract (handheld: 5 steps)
+		ctlSpoiler=YsGreater(ctlSpoiler-0.20,0.0);
+		return YSOK;
+#else
 	case FSBTF_SPOILEREXTEND:                 //  Spoiler Extend
 		ctlSpoiler=YsSmaller(ctlSpoiler+0.25,1.0);
 		return YSOK;
 	case FSBTF_SPOILERRETRACT:                //  Spoiler Retract
 		ctlSpoiler=YsGreater(ctlSpoiler-0.25,0.0);
 		return YSOK;
+#endif
 	case FSBTF_BRAKEONOFF:                    //  Brake On/Off
 		ctlBrake=(ctlBrake<0.5 ? 1.0 : 0.0);
 		return YSOK;
@@ -1357,7 +1373,10 @@ static struct FsButtonFunctionString fsButtonFuncStr[]=
 	{FSBTF_SWITCHVIEWTARGET,     "SWITCHVIEWTARGET",     "Switch View Target"},
 
 	{FSBTF_TOGGLELIVEMAP,        "TOGGLELIVEMAP",        "Toggle Live Map"},
-	{FSBTF_LIVEMAPZOOM,          "LIVEMAPZOOM",          "Live Map Zoom In/Out (Shift)"}
+	{FSBTF_LIVEMAPZOOM,          "LIVEMAPZOOM",          "Live Map Zoom In/Out (Shift)"},
+
+	{FSBTF_TOGGLEFPS,            "TOGGLEFPS",            "Show/Hide Frames Per Second"},
+	{FSBTF_TOGGLEHUD,            "TOGGLEHUD",            "Cycle HUD / Instrument Panel"}
 };
 
 static struct FsKeyString fsKeyString[]=
@@ -1772,7 +1791,12 @@ void FsControlAssignment::SetDefaultKeyAssign(void)
 	AddKeyAssignment(FSKEY_R,       FSBTF_FLAPUP);
 	AddKeyAssignment(FSKEY_F,       FSBTF_FLAPDOWN);
 	AddKeyAssignment(FSKEY_O,       FSBTF_OPENSUBWINDOWMENU);
+#ifdef YSFLIGHT_USE_SDL
+	AddKeyAssignment(FSKEY_9,       FSBTF_TOGGLEHUD);
+	AddKeyAssignment(FSKEY_Y,       FSBTF_TOGGLEFPS);
+#else
 	AddKeyAssignment(FSKEY_9,       FSBTF_CHANGEHUDCOLOR);
+#endif
 	AddKeyAssignment(FSKEY_P,       FSBTF_PAUSE);
 	AddKeyAssignment(FSKEY_F10,     FSBTF_GHOSTVIEW);
 	AddKeyAssignment(FSKEY_L,       FSBTF_OPENVORMENU);

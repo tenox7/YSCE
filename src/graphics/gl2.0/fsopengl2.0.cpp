@@ -276,9 +276,11 @@ void FsInitializeOpenGL(void)
 	// glEnable(GL_POLYGON_OFFSET_FILL);
 	// glPolygonOffset(1,1);
 
+#ifndef YS_GL_ES2  // OpenGL ES 2 has no GL_SAMPLE_BUFFERS_ARB / GL_MULTISAMPLE.
 	int sampleBuffers;
 	glGetIntegerv(GL_SAMPLE_BUFFERS_ARB, &sampleBuffers);
 	printf("SAMPLE_BUFFERS_ARB = %d\n", sampleBuffers);
+#endif
 
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
@@ -287,13 +289,34 @@ void FsInitializeOpenGL(void)
 	glEnable(GL_STENCIL_TEST);
 	glStencilFunc(GL_ALWAYS,0,0);
 
+#ifndef YS_GL_ES2
 	glEnable(GL_MULTISAMPLE);
 	glHint(GL_MULTISAMPLE_FILTER_HINT_NV, GL_NICEST);
+#endif
+
+	if(NULL!=getenv("YSGL_GLINFO"))
+	{
+		GLint depthBits=0,stencilBits=0;
+		glGetIntegerv(GL_DEPTH_BITS,&depthBits);
+		glGetIntegerv(GL_STENCIL_BITS,&stencilBits);
+		fprintf(stderr,"YSGLINFO depth=%d stencil=%d\n",(int)depthBits,(int)stencilBits);
+	}
 
 	YsGLSLCreateSharedRenderer();
 	YsGLSLSetShared3DRendererAlphaCutOff(0.02f);
 
-	YsGLSLSetPerPixRendering(YSTRUE); 
+	// Per-pixel shading runs the whole lighting model for every fragment.  On the Mali-G31
+	// in the R36S that makes the renderer fragment-bound long before it runs out of draw
+	// calls, so the GLES2 build shades per vertex instead.  YSGL_PERPIX overrides it.
+	YSBOOL perPix=YSTRUE;
+#ifdef YS_GL_ES2
+	perPix=YSFALSE;
+#endif
+	if(const char *env=getenv("YSGL_PERPIX"))
+	{
+		perPix=(0!=atoi(env) ? YSTRUE : YSFALSE);
+	}
+	YsGLSLSetPerPixRendering(perPix);
 	YsGLSLSetShared3DRendererSpecularExponent(600.0f);
 
 	YsGLSLCreateSharedBitmapFontRenderer();
@@ -666,6 +689,9 @@ void FsEnableShadowMap(
     const YsMatrix4x4 &viewTfm,const YsMatrix4x4 &shadowProjTfm,const YsMatrix4x4 &shadowViewTfm,
     int samplerIdent,int shadowMapIdent)
 {
+	// Only the per-pixel program samples shadow maps (clouds/explosions).  Pushing
+	// these uniforms through every light-capable renderer, including the opaque
+	// per-vertex scenery program, crashed Mali-G31 during the first map-cache draw.
 	YsGLSLShaded3DRenderer renderer;
 
 	YsMatrix4x4 viewInv;

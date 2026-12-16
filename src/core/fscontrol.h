@@ -172,6 +172,9 @@ enum FSBUTTONFUNCTION
 	FSBTF_TOGGLELIVEMAP,                 // Toggle Live Map
 	FSBTF_LIVEMAPZOOM,                   // Live Map Zoom (Shift=out)
 
+	FSBTF_TOGGLEFPS,                     // Show/hide the frames-per-second counter
+	FSBTF_TOGGLEHUD,                     // Cycle HUD+panel / panel only / HUD only
+
 	FSBTF_NUMBUTTONFUNCTION
 };
 
@@ -227,6 +230,8 @@ private:
 
 public:
 	YSBOOL ctlVectorMarker;
+
+	YSBOOL autoTrimMode;  // Continuous auto trim.  Toggled by FSBTF_AUTOTRIM only in the SDL2 (handheld) build.
 
 
 	double ctlElevator,ctlElvTrim,ctlRudder,ctlAileron;

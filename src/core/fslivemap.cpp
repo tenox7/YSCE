@@ -1,7 +1,9 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#ifndef __APPLE__
+#if defined(YS_USE_OPENGL_ES2)
+// OpenGL ES 2 build: no fixed-function GL, so the map is not cached in a texture.
+#elif !defined(__APPLE__)
 #include <GL/gl.h>
 #else
 #include <OpenGL/gl.h>
@@ -278,7 +280,11 @@ static void DrawTerrainRecursive(const YsScenery *scn, const YsMatrix4x4 &parent
 
 void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, double range) const
 {
+#ifndef YS_USE_OPENGL_ES2
 	static GLuint cacheTexId = 0;
+#else
+	static unsigned int cacheTexId = 0;  // Always 0: the map is drawn every frame.
+#endif
 	static double cachedPx = 0, cachedPz = 0, cachedRange = 0;
 	static int cachedW = 0, cachedH = 0;
 	static int frameCounter = 0;
@@ -343,6 +349,7 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 			DrawTerrainRecursive(scn, YsIdentity4x4(),
 				cx, cy, mag, playerPos.x(), playerPos.z(), x1, y1, x2, y2);
 
+#ifndef YS_USE_OPENGL_ES2
 		if(cacheTexId == 0)
 		{
 			glGenTextures(1, &cacheTexId);
@@ -363,6 +370,7 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 		glGetIntegerv(GL_VIEWPORT, vp);
 		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, x1, vp[3] - y2, mapW, mapH);
 		glBindTexture(GL_TEXTURE_2D, 0);
+#endif
 
 		cachedPx = playerPos.x();
 		cachedPz = playerPos.z();
@@ -370,6 +378,7 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 		cachedW = mapW;
 		cachedH = mapH;
 	}
+#ifndef YS_USE_OPENGL_ES2
 	else
 	{
 		glEnable(GL_TEXTURE_2D);
@@ -384,6 +393,7 @@ void FsLiveMap::Draw(const FsSimulation *sim, int x1, int y1, int x2, int y2, do
 		glBindTexture(GL_TEXTURE_2D, 0);
 		glDisable(GL_TEXTURE_2D);
 	}
+#endif
 
 	FsDrawRect(x1, y1, x2, y2, YsCyan(), YSFALSE);
 
