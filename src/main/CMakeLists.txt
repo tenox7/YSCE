@@ -657,3 +657,16 @@ if(APPLE)
 
 	set_property(DIRECTORY APPEND PROPERTY ADDITIONAL_CLEAN_FILES "${DMG_FILE}")
 endif()
+
+# The targets above copy runtime/ (and plugins) into the same folder after linking.
+# Two copies into one folder at the same time can fail ("No such file or directory").
+# Build the targets one after another.
+set(YS_PREV_TARGET "")
+foreach(ONE_TARGET ${TARGET_NAME})
+	if(TARGET ${ONE_TARGET})
+		if(YS_PREV_TARGET)
+			add_dependencies(${ONE_TARGET} ${YS_PREV_TARGET})
+		endif()
+		set(YS_PREV_TARGET ${ONE_TARGET})
+	endif()
+endforeach(ONE_TARGET)
