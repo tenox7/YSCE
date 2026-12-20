@@ -149,4 +149,10 @@ Card test: build `hpux/tools/glinfo.c` (command in the file).
   paths of 99 characters or less. gzip is `/usr/contrib/bin/gzip`.
 - Config of the game with `HOME=/`: `/Documents/YSFlightCE/utility/config/flight.cfg`;
   window size in `prevwindowsize.cfg` (`M x0 y0 wid hei`).
+- Fonts: `XCreateFontSet` with an open pattern (`-*-*-*-*-*-*-16-...`) gave
+  Courier bold oblique for most sizes, and the result changes with `LANG`
+  (rsh has none, CDE sets one). `yssystemfont/src/linux/ysunixsystemfont.cpp`
+  now asks for Helvetica medium upright first (ysce_public 4b0b88c).
+  Test: `/Volumes/tmp/ysce-hp/t/fontset.c`.
+- The user uses the HP console: do not kill or start the game there without asking.
 - Do not run `find /` on the HP: it is slow, and the user does not want it.
