@@ -98,6 +98,12 @@ void FsFlightConfig::SetDefault(void)
 
 	dayLength=0;   // Day/night cycle length in minutes.  0 = cycle disabled (day/night from ENVIRONM).
 	dayTime=0.0;   // Day/night cycle start time (radian).  0 = noon, PI = midnight.
+
+#ifdef YSFLIGHT_DEFAULT_FAST_GRAPHICS
+	// Builds for slow graphics (HP-UX workstations) start in the fast mode.
+	// The user can still select the detailed mode in the config dialog.
+	SetFastMode();
+#endif
 }
 
 void FsFlightConfig::SetDetailedMode(void)

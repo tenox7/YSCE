@@ -2,6 +2,8 @@
 # /usr/local/pa20_64, HP's OpenGL in /opt/graphics/OpenGL, X11R6 in /usr.
 # HPOGL_SUPPRESS_FAST_API: gl.h leaves out glHpInt.h (HP cc's fast calls).
 # ysgthreadcompat.h: std::thread and friends on pthreads (this libstdc++ has none).
+# YSFLIGHT_DEFAULT_FAST_GRAPHICS: the first config is the fast mode (the card
+# limits the frame rate: detailed 9 fps, fast 33 fps in the demo at 960x720).
 
 G        = /usr/local/pa20_64/bin
 CXX      = $(G)/g++
@@ -11,7 +13,8 @@ AR       = $(G)/ar
 ARFLAGS  = rc
 RANLIB   = $(G)/ranlib
 OPT      = -O2
-DEFS     = -D_HPUX_SOURCE -D_REENTRANT -DHPOGL_SUPPRESS_FAST_API
+DEFS     = -D_HPUX_SOURCE -D_REENTRANT -DHPOGL_SUPPRESS_FAST_API \
+           -DYSFLIGHT_DEFAULT_FAST_GRAPHICS
 GLINC    = -isystem /opt/graphics/OpenGL/include
 CXXFLAGS = -std=c++0x $(OPT) $(DEFS) $(GLINC) -include $(YS)/hpux/ysgthreadcompat.h
 CFLAGS   = -std=gnu99 $(OPT) $(DEFS) $(GLINC)
@@ -26,7 +29,10 @@ L        = lib
 EXE      = ysflight64_gl1
 
 # GL 3.0 framebuffer entry points HP's libGL lacks (never called by GL1)
-EXTRAOBJS = $(O)/hpglstubs.o
+# ysprof.o: CPU profiler, only with YSPROF set (see ysprof.c)
+EXTRAOBJS = $(O)/hpglstubs.o $(O)/ysprof.o
 $(O)/hpglstubs.o: hpglstubs.c
 	$(CC) $(CFLAGS) -c hpglstubs.c -o $@
+$(O)/ysprof.o: ysprof.c
+	$(CC) $(CFLAGS) -c ysprof.c -o $@
 
