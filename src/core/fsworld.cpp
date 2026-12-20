@@ -828,7 +828,7 @@ void FsAddedFieldInfo::Initialize(void)
 
 FsWorld::FsWorld() :
     airplaneTemplate(FsAirplaneTemplateAllocator),groundTemplate(FsGroundTemplateAllocator),
-    fieldTemplate(FsFieldTemplateAllocator)
+    fieldTemplate(FsFieldTemplateAllocator),GroundFireDisabled(YSFALSE)
 {
 	sim=NULL;
 	lastError=ERROR_NOERROR;

@@ -635,6 +635,7 @@ double FsGetRandomBetween(double min, double max)
 ////////////////////////////////////////////////////////////
 
 StockCheck::StockCheck()
+	: nSojiAir(87),nSojiGnd(107),nSojiSce(17),nYsceAir(4),nYsceGnd(4),nYsceSce(2)
 {
 }
 

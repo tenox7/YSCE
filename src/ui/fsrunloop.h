@@ -53,9 +53,9 @@ public:
 class FsRunLoop
 {
 public:
-	YsClock *programClock{};
-	YsClock *loadingClock{};
-	YsClock *worldClock{};
+	YsClock *programClock;
+	YsClock *loadingClock;
+	YsClock *worldClock;
 	class FsTime *fstime;
 
 	enum INITIALIZATION_STAGE

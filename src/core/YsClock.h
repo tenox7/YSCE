@@ -14,15 +14,15 @@ class YsClock
 			IDLE
 		};
 
-		YsString name{};
-		double startTime{};
-		double endTime{};
-		double prevTime{};
-		double currTime{};
-		double elapsedTime{};
-		double timeStep{};
-		double tickSpeed{};
-		CLOCKSTATE state{};
+		YsString name;
+		double startTime;
+		double endTime;
+		double prevTime;
+		double currTime;
+		double elapsedTime;
+		double timeStep;
+		double tickSpeed;
+		CLOCKSTATE state;
 
 		YsClock();
 

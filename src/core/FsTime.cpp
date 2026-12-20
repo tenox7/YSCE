@@ -5,10 +5,15 @@
 static long long int FsTimeRawTick(void)
 {
 	using namespace std::chrono;
-	return (long long int)duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__==4 && __GNUC_MINOR__<7
+	typedef monotonic_clock clock_type;  // gcc 4.6 (HP-UX): steady_clock is named monotonic_clock
+#else
+	typedef steady_clock clock_type;
+#endif
+	return (long long int)duration_cast<microseconds>(clock_type::now().time_since_epoch()).count();
 }
 
-FsTime::FsTime() : clockList(FsClockAllocator)
+FsTime::FsTime() : timeInitialized(YSFALSE),currentRawTime(0),clockList(FsClockAllocator)
 {
 	if (timeInitialized != YSTRUE)
 	{

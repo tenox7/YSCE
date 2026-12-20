@@ -387,6 +387,9 @@ FsRunLoop::FsRunLoop(FsWorld::InitializationOption worldOpt)
 
 void FsRunLoop::RealInitialize(void)
 {
+	programClock=nullptr;
+	loadingClock=nullptr;
+	worldClock=nullptr;
 	initializationCounter=0;
 
 	netcfgPtr=nullptr;

@@ -79,12 +79,12 @@ class StockCheck
 private:
 public:
 	StockCheck();
-	int nSojiAir = 87; //zero indexed
-	int nSojiGnd = 107;
-	int nSojiSce = 17;
-	int nYsceAir = 4;
-	int nYsceGnd = 4;
-	int nYsceSce = 2;
+	int nSojiAir; //zero indexed
+	int nSojiGnd;
+	int nSojiSce;
+	int nYsceAir;
+	int nYsceGnd;
+	int nYsceSce;
 	static const char *const sojiAirList[];
 	static const char *const sojiGndList[];
 	static const char *const sojiSceList[];

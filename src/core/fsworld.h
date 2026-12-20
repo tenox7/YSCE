@@ -366,7 +366,7 @@ public:
 	YSRESULT TieDownCarrier(void);
 	YSRESULT DisableGroundFire(void);
 	YSRESULT EnableGroundFire(void);
-	YSBOOL GroundFireDisabled = YSFALSE;
+	YSBOOL GroundFireDisabled;
 	YSRESULT SetEnvironment(FSENVIRONMENT env);
 	FSENVIRONMENT GetEnvironment(void);
 	YSRESULT SetDayTime(double time);       // Day/night cycle.  Radian.  0=noon, PI=midnight.

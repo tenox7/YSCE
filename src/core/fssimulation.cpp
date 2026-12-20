@@ -132,11 +132,11 @@ FsGuiInFlightDialog *FsHasInFlightDialog::GetCurrentInFlightDialog(void) const
 ////////////////////////////////////////////////////////////
 
 FsSimulation::FsSimulation(const FsSimulation &)
-	 : airplaneList(FsAirplaneAllocator),groundList(FsGroundAllocator),bulletHolder(nullptr)
+	 : airTrafficSequence(nullptr),airplaneList(FsAirplaneAllocator),groundList(FsGroundAllocator),bulletHolder(nullptr)
 {
 }
 
-FsSimulation::FsSimulation(FsWorld *w) : airplaneList(FsAirplaneAllocator),groundList(FsGroundAllocator),bulletHolder(this)
+FsSimulation::FsSimulation(FsWorld *w) : airTrafficSequence(nullptr),airplaneList(FsAirplaneAllocator),groundList(FsGroundAllocator),bulletHolder(this)
 {
 	world=w;
 

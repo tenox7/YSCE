@@ -157,7 +157,7 @@ public:
 	YSRESULT res;
 	YsColor green, red;
 	int wid, hei;
-	int boxSpacing = 32;
+	enum { boxSpacing = 32 };
 
 	void Make(const std::vector<ServerListItem>& servers, YsArray <const char *> &fldList);
 	void OnButtonClick(FsGuiButton *btn);

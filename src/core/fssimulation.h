@@ -91,7 +91,7 @@ private:
 	FsSimulation &operator=(const FsSimulation &);
 
 	FsAirTrafficController primaryAtc;
-	FsAirTrafficSequence *airTrafficSequence=nullptr;;
+	FsAirTrafficSequence *airTrafficSequence;
 
 	mutable YsThreadPool threadPool;
 

@@ -185,21 +185,21 @@ public:
 		YSBOOL canJettison; //can jett
 	};
 						//	    {    type,               category,                     list,                ident,    vint, vmax, range, time, power, air,   gnd,  retarget, lock, delay, angle, rate, proxfuse, impact, smoke,  weight, fuel,    decoy,   grav,   forward,  cd,  accel, decel, trackFlr, canJett
-	FsWeaponPerformance gunPerf{     FSWEAPON_GUN,       FSWEAPONCAT_BULLET,           FSENTITYLIST_BULLET, "GUN",     1700, 1700, 3000,  1.76, 1,  YSFALSE, YSFALSE, YSFALSE, 3000,  0.0, 0.0,   0.0,   0.0,  YSFALSE, YSFALSE, 0.0,   YSFALSE, YSFALSE, YSTRUE,  YSTRUE,  0.0,   0.0,  20.0, YSFALSE, YSFALSE};
-	FsWeaponPerformance aim9Perf{    FSWEAPON_AIM9,      FSWEAPONCAT_ANTIAIRMISSILE,   FSENTITYLIST_WEAPON, "AIM9",    0,    1020, 5000,  4.9,  12, YSTRUE,  YSFALSE, YSFALSE, 5000,  0.0, 0.524, 1.571, 18.0, YSFALSE, YSTRUE,  90.0,  YSFALSE, YSFALSE, YSFALSE, YSTRUE,  0.0,   50.0, 20.0, YSTRUE,  YSTRUE};
-	FsWeaponPerformance aim9xPerf{   FSWEAPON_AIM9X,     FSWEAPONCAT_ANTIAIRMISSILE,   FSENTITYLIST_WEAPON, "AIM9X",   0,    1020, 5000,  4.9,  12, YSTRUE,  YSFALSE, YSTRUE,  5000,  0.5, 0.524, 1.396, 23.0, YSFALSE, YSTRUE,  90.0,  YSFALSE, YSFALSE, YSFALSE, YSTRUE,  0.0,   50.0, 20.0, YSTRUE,  YSTRUE};
-	FsWeaponPerformance aim120Perf{  FSWEAPON_AIM120,    FSWEAPONCAT_ANTIAIRMISSILE,   FSENTITYLIST_WEAPON, "AIM120",  0,    1360, 30000, 22.0, 12, YSTRUE,  YSFALSE, YSTRUE,  30000, 3.0, 0.524, 0.96,  25.0, YSFALSE, YSTRUE,  150.0, YSFALSE, YSFALSE, YSFALSE, YSTRUE,  0.0,   50.0, 20.0, YSTRUE,  YSTRUE};
-	FsWeaponPerformance agm65Perf{   FSWEAPON_AGM65,     FSWEAPONCAT_ANTIGROUNDMISSILE,FSENTITYLIST_WEAPON, "AGM65",   0,    340,  5000,  14.7, 12, YSFALSE, YSTRUE,  YSFALSE, 99000, 1.6, 0.349, 1.571, 0.0,  YSFALSE, YSTRUE,  300.0, YSFALSE, YSFALSE, YSFALSE, YSTRUE,  0.0,   50.0, 20.0, YSFALSE, YSTRUE};
-	FsWeaponPerformance rocketPerf{  FSWEAPON_ROCKET,    FSWEAPONCAT_UNGUIDEDMISSILE,  FSENTITYLIST_WEAPON, "ROCKET",  0,    800,  10000, 12.5, 10, YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSTRUE,  YSFALSE, 10.0,  YSFALSE, YSFALSE, YSFALSE, YSTRUE,  0.0,   50.0, 20.0, YSFALSE, YSTRUE};
-	FsWeaponPerformance b250Perf{    FSWEAPON_BOMB250,   FSWEAPONCAT_FREEFALL,         FSENTITYLIST_WEAPON, "B250",    0,    340,  99999, 999,  35, YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSTRUE,  YSFALSE, 120.0, YSFALSE, YSFALSE, YSTRUE,  YSTRUE,  0.0,   0.0,  0.0,  YSFALSE, YSTRUE};
-	FsWeaponPerformance b500Perf{    FSWEAPON_BOMB,      FSWEAPONCAT_FREEFALL,         FSENTITYLIST_WEAPON, "B500",    0,    340,  99999, 999,  50, YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSTRUE,  YSFALSE, 250.0, YSFALSE, YSFALSE, YSTRUE,  YSTRUE,  0.0,   0.0,  0.0,  YSFALSE, YSTRUE};
-	FsWeaponPerformance b500hdPerf{  FSWEAPON_BOMB500HD, FSWEAPONCAT_FREEFALL,         FSENTITYLIST_WEAPON, "B500HD",  0,    340,  99999, 999,  35, YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSTRUE,  YSFALSE, 250.0, YSFALSE, YSFALSE, YSTRUE,  YSTRUE,  0.8,   0.0,  0.0,  YSFALSE, YSTRUE};
-	FsWeaponPerformance flarePerf{   FSWEAPON_FLARE,     FSWEAPONCAT_COUNTERMEASURE,   FSENTITYLIST_DECOY,  "FLARE",   0,    120,  1000,  10.0, 0,  YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSFALSE, YSTRUE,  1.0,   YSFALSE, YSTRUE,  YSTRUE,  YSTRUE,  0.002, 0.0,  0.0,  YSFALSE, YSFALSE};
-	FsWeaponPerformance flarepodPerf{FSWEAPON_FLAREPOD,  FSWEAPONCAT_UTILITY,          FSENTITYLIST_WEAPON, "FLAREPOD",0,    340,  99999, 999,  0,  YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSFALSE, YSFALSE, 150.0, YSFALSE, YSFALSE, YSTRUE,  YSTRUE,  0.0,   0.0,  0.0,  YSFALSE, YSTRUE};
-	FsWeaponPerformance fueltankPerf{FSWEAPON_FUELTANK,  FSWEAPONCAT_UTILITY,          FSENTITYLIST_WEAPON, "FUELTANK",0,    340,  99999, 999,  1,  YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSTRUE,  YSFALSE, 150.0, YSTRUE,  YSFALSE, YSTRUE,  YSTRUE,  0.0,   0.0,  0.0,  YSFALSE, YSTRUE};
-	FsWeaponPerformance smokePerf{   FSWEAPON_SMOKE,     FSWEAPONCAT_SYSTEM,           FSENTITYLIST_SYSTEM, "SMOKE",   0,    1,    99999, 999,  0,  YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSFALSE, YSTRUE,  0.0,   YSFALSE, YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0,  0.0,  YSFALSE, YSFALSE};
-	FsWeaponPerformance debrisPerf{  FSWEAPON_DEBRIS,    FSWEAPONCAT_SYSTEM,           FSENTITYLIST_SYSTEM, "DEBRIS",  0,    1,    60.0,  999,  0,  YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSFALSE, YSFALSE, 0.0,   YSFALSE, YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0,  0.0,  YSFALSE, YSFALSE };
-	FsWeaponPerformance nullWepPerf{ FSWEAPON_NULL,      FSWEAPONCAT_SYSTEM,           FSENTITYLIST_SYSTEM, "NULL",    0,    1,    99999, 999,  0,  YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0, 0.0,   0.0,   0.0,  YSFALSE, YSFALSE, 0.0,   YSFALSE, YSFALSE, YSFALSE, YSFALSE, 0.0,   0.0,  0.0,  YSFALSE, YSFALSE};
+	static FsWeaponPerformance gunPerf;
+	static FsWeaponPerformance aim9Perf;
+	static FsWeaponPerformance aim9xPerf;
+	static FsWeaponPerformance aim120Perf;
+	static FsWeaponPerformance agm65Perf;
+	static FsWeaponPerformance rocketPerf;
+	static FsWeaponPerformance b250Perf;
+	static FsWeaponPerformance b500Perf;
+	static FsWeaponPerformance b500hdPerf;
+	static FsWeaponPerformance flarePerf;
+	static FsWeaponPerformance flarepodPerf;
+	static FsWeaponPerformance fueltankPerf;
+	static FsWeaponPerformance smokePerf;
+	static FsWeaponPerformance debrisPerf;
+	static FsWeaponPerformance nullWepPerf;
 
 	FsWeapon();
 	
