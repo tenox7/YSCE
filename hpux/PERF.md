@@ -153,6 +153,11 @@ Card test: build `hpux/tools/glinfo.c` (command in the file).
   Courier bold oblique for most sizes, and the result changes with `LANG`
   (rsh has none, CDE sets one). `yssystemfont/src/linux/ysunixsystemfont.cpp`
   now asks for Helvetica medium upright first (ysce_public 4b0b88c).
+- Mirrored text: the X image was read with the lowest bit as the leftmost
+  pixel. HP's X server is MSBFirst (bit and byte order, unit 32), so each
+  8 pixels were mirrored. Now `XGetPixel` on a ZPixmap (ysce_public 9e3e067).
+  Test: `/Volumes/tmp/ysce-hp/t/textbits.c` prints the text both ways.
+  Look for the same bug in other code that reads XImage data by hand.
   Test: `/Volumes/tmp/ysce-hp/t/fontset.c`.
 - The user uses the HP console: do not kill or start the game there without asking.
 - Do not run `find /` on the HP: it is slow, and the user does not want it.
