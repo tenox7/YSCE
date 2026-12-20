@@ -19,4 +19,5 @@ YP       = ../../ysce_public
 O        = obj
 L        = lib
 EXE      = ysflight64_gl1
+EXTRAOBJS =
 

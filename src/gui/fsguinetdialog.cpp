@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <ysclass.h>
 #include <ysport.h>
 
@@ -1016,7 +1017,9 @@ void FsGuiNetServerListDialog::OnListBoxSelChange(FsGuiListBox *lbx,int prevSel)
 				YsString serverMapStr = selectedServer.map.c_str();
 				
 				
-				YsString serverPlayersStr = std::to_string(selectedServer.players).c_str();
+				char playersBuf[32];  // not std::to_string: gcc 4.6 on HP-UX has none
+				sprintf(playersBuf,"%d",(int)selectedServer.players);
+				YsString serverPlayersStr = playersBuf;
 				
 				serverNameStr.resize(boxSpacing, ' ');
 				serverMapStr.resize(boxSpacing-12, ' ');

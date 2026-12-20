@@ -111,8 +111,8 @@ w('ALLLIBS = \\\n\t' + ' \\\n\t'.join('$(L)/' + l for l in libs) + '\n\n')
 
 w('all: $(EXE)\n\n')
 w('objs: $(ALLOBJS)\n\n')
-w('$(EXE): $(MAINOBJS) $(ALLLIBS)\n')
-w('\t$(LINK) $(LDFLAGS) $(MAINOBJS) $(LIBS_GL1) $(SYSLIBS) -o $(EXE)\n\n')
+w('$(EXE): $(MAINOBJS) $(ALLLIBS) $(EXTRAOBJS)\n')
+w('\t$(LINK) $(LDFLAGS) $(MAINOBJS) $(LIBS_GL1) $(EXTRAOBJS) $(SYSLIBS) -o $(EXE)\n\n')
 
 for lib, mo in libs.items():
     w('$(L)/%s: %s\n' % (lib, ' '.join(mo)))

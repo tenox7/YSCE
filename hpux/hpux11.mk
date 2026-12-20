@@ -25,3 +25,8 @@ O        = obj
 L        = lib
 EXE      = ysflight64_gl1
 
+# GL 3.0 framebuffer entry points HP's libGL lacks (never called by GL1)
+EXTRAOBJS = $(O)/hpglstubs.o
+$(O)/hpglstubs.o: hpglstubs.c
+	$(CC) $(CFLAGS) -c hpglstubs.c -o $@
+
