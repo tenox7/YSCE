@@ -1,5 +1,7 @@
 # YSFlight Community Edition (YSCE)
 
+![YSCE on HP-UX 11.11, HP 9000/785](Documentation/Images/ysce_hpux11.png)
+
 This repository is home to the YSFlight Community Edition fork of YSFlight. If you are interested in joining the project, please email Current Repository maintainer Nodoka Hanamura at nodo-at-kahanamura.com (temporary) or contact any of the current YSCEDC contributors on YSFlight Headquarters (https://www.ysfhq.com/).
 
 # DISCLAIMER
