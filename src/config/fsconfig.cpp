@@ -109,6 +109,7 @@ void FsFlightConfig::SetDefault(void)
 	useOpenGlRunwayLightTexture=YSTRUE;
 	cloudType=FSCLOUDSOLID;
 	drawTransparency=YSTRUE;
+	showFps=YSTRUE;  // the frame rate matters on these machines: show it
 #endif
 }
 

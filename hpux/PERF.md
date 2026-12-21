@@ -86,7 +86,10 @@ the card. Vertex arrays in place of display lists in
 1. `YSFLIGHT_DEFAULT_FAST_GRAPHICS` (set in `hpux11.mk`): `FsFlightConfig::SetDefault()`
    calls `SetFastMode()`, then turns on ground texture, runway light texture,
    solid clouds and transparency (the recommended set of the settings benchmark:
-   17.1 fps on the runway, 40.2 in the air). A saved flight.cfg still wins.
+   17.1 fps on the runway, 40.2 in the air), and shows the frame rate.
+   `fswindow.cpp`: the first window is 800x600, not 960x720 (+16%).
+   With both: 20.0 fps on the runway, 46.9 in the air. A saved flight.cfg
+   and prevwindowsize.cfg still win.
    Config dialog can select detailed.
 2. GL1 `FsDrawTitleBmp` (`src/graphics/gl/fsopengl.cpp`) keeps the scaled title
    picture. Before, each menu redraw scaled it again with `YsBitmap::ScaleCopy`

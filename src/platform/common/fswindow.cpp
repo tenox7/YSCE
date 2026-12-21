@@ -28,8 +28,15 @@ FsOpenWindowOption FsGetOpenWindowOption(const class FsOption &opt,const class F
 	{
 		int x0,y0;
 
+#ifdef YSFLIGHT_DEFAULT_FAST_GRAPHICS
+		// Slow graphics (HP-UX workstations): the card is limited by pixel fill,
+		// and 800x600 is 16% faster than 960x720 (hpux/PERF.md).
+		wid=800;
+		hei=600;
+#else
 		wid=960;
 		hei=720;
+#endif
 		x0=32;
 		y0=32;
 
