@@ -188,12 +188,25 @@ void FsDrawTextureInWindowRect(unsigned int texId,int x1,int y1,int x2,int y2)
 	const float sMax=(0<texW ? (float)(x2-x1)/(float)texW : 1.0f);
 	const float tMax=(0<texH ? (float)(y2-y1)/(float)texH : 1.0f);
 
+	// The quad must cover exactly the copied pixels x1..x2-1, y1..y2-1, with
+	// each pixel center on its texel center.  FsSet2DDrawing puts integer
+	// coordinates on pixel centers (on pixel corners with GLX): there the quad
+	// goes half a pixel up and left.  With the corners on pixel centers the
+	// copy came back one pixel off, and the map shook between cached frames
+	// and redrawn ones.
+#ifdef GLX
+	const float off=0.0f;
+#else
+	const float off=-0.5f;
+#endif
+	const float fx1=(float)x1+off,fy1=(float)y1+off,fx2=(float)x2+off,fy2=(float)y2+off;
+
 	glColor4f(1.0f,1.0f,1.0f,1.0f);
 	glBegin(GL_QUADS);
-	glTexCoord2f(0.0f,tMax); glVertex2i(x1,y1);
-	glTexCoord2f(sMax,tMax); glVertex2i(x2,y1);
-	glTexCoord2f(sMax,0.0f); glVertex2i(x2,y2);
-	glTexCoord2f(0.0f,0.0f); glVertex2i(x1,y2);
+	glTexCoord2f(0.0f,tMax); glVertex2f(fx1,fy1);
+	glTexCoord2f(sMax,tMax); glVertex2f(fx2,fy1);
+	glTexCoord2f(sMax,0.0f); glVertex2f(fx2,fy2);
+	glTexCoord2f(0.0f,0.0f); glVertex2f(fx1,fy2);
 	glEnd();
 	glBindTexture(GL_TEXTURE_2D,0);
 	glDisable(GL_TEXTURE_2D);
