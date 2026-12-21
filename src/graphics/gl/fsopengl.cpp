@@ -114,6 +114,20 @@ YSBOOL FsIsFixedFunction2DAvailable(void)
 	return YSTRUE;
 }
 
+// OpenGL 1.1 (HP-UX) has only power-of-two textures: a window rect goes into
+// the corner of the next power-of-two texture, and is drawn back from there.
+// With a texture of the rect's own size, glTexImage2D failed there, the cached
+// frames of the live map drew nothing and the map blinked.
+static int FsNextPowerOfTwo(int n)
+{
+	int p=1;
+	while(p<n)
+	{
+		p<<=1;
+	}
+	return p;
+}
+
 YSRESULT FsCopyWindowRectToTexture(unsigned int &texId,int x1,int y1,int x2,int y2)
 {
 	const int w=x2-x1,h=y2-y1;
@@ -145,9 +159,10 @@ YSRESULT FsCopyWindowRectToTexture(unsigned int &texId,int x1,int y1,int x2,int 
 		glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH,&texW);
 		glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_HEIGHT,&texH);
 	}
-	if(texW!=w || texH!=h)
+	const int potW=FsNextPowerOfTwo(w),potH=FsNextPowerOfTwo(h);
+	if(texW!=potW || texH!=potH)
 	{
-		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);
+		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,potW,potH,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);
 	}
 
 	GLint vp[4];
@@ -165,11 +180,19 @@ void FsDrawTextureInWindowRect(unsigned int texId,int x1,int y1,int x2,int y2)
 	}
 	glEnable(GL_TEXTURE_2D);
 	glBindTexture(GL_TEXTURE_2D,texId);
+
+	// The rect is in the lower-left corner of the power-of-two texture.
+	GLint texW=0,texH=0;
+	glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH,&texW);
+	glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_HEIGHT,&texH);
+	const float sMax=(0<texW ? (float)(x2-x1)/(float)texW : 1.0f);
+	const float tMax=(0<texH ? (float)(y2-y1)/(float)texH : 1.0f);
+
 	glColor4f(1.0f,1.0f,1.0f,1.0f);
 	glBegin(GL_QUADS);
-	glTexCoord2f(0.0f,1.0f); glVertex2i(x1,y1);
-	glTexCoord2f(1.0f,1.0f); glVertex2i(x2,y1);
-	glTexCoord2f(1.0f,0.0f); glVertex2i(x2,y2);
+	glTexCoord2f(0.0f,tMax); glVertex2i(x1,y1);
+	glTexCoord2f(sMax,tMax); glVertex2i(x2,y1);
+	glTexCoord2f(sMax,0.0f); glVertex2i(x2,y2);
 	glTexCoord2f(0.0f,0.0f); glVertex2i(x1,y2);
 	glEnd();
 	glBindTexture(GL_TEXTURE_2D,0);
