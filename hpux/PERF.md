@@ -23,6 +23,64 @@ The demo picks random scenes: runs differ by about 30%.
 
 Menu: CPU use about 30% before, 8% after (title picture cache).
 
+## Settings benchmark (2026-12-20)
+
+`hpux/tools/bench.sh` with fixed scenes, fps = mean of 30 s after the start:
+- runway: `-freeflight F-18E_SUPERHORNET AOMORI MISAWA_RW10`, cockpit view.
+  Runs repeat to 0.1 fps.
+- air: `-freeflight F-18E_SUPERHORNET AOMORI NORTH10000_01`, outside view (F2),
+  pointer in the middle (mouse = stick). Runs repeat to 0.3 fps.
+
+Each setting alone, on top of fast mode (the default), window 960x720:
+
+| Setting (flight.cfg) | Runway | Air |
+|---|---|---|
+| Fast mode (no flight.cfg) | 17.6 | 42.5 |
+| Ground texture `GDTEXTURE TRUE` | -1% | -3% |
+| Runway light texture `RLTEXTURE TRUE` | 0 | 0 |
+| Solid clouds `CLOUDTYPE SOLID` | -1% | -2% |
+| No clouds `DRAWCLOUD FALSE` | 0 | 0 |
+| Particle clouds `CLOUDTYPE PARTICLE` | -48% | -37% |
+| Transparency `TRANSPARE TRUE` | 0 | 0 |
+| Aircraft always detailed `AIRLVODTL 1` (or 0, auto) | -1% | -4% |
+| Weapons on aircraft `DRAWORDIN TRUE` | -3% | -3% |
+| Horizon gradient `HRIZNGRAD TRUE` | -4% | -10% |
+| Shadows `DRWSHADOW TRUE` | -11% | -10% |
+| Fog `DRAWFOG__ TRUE` (5 km or 20 km visibility: same) | -10% | -14% |
+| Z-buffer quality 2 `ZBUFFQUAL 2` | -16% | -20% |
+| Simple HUD `SIMPLEHUD TRUE` | +7% | +1% |
+| Ground objects coarse `GNDLVODTL 2` | 0 | 0 |
+| No instrument panel `NOINSTPNL TRUE` | 0 | 0 |
+| No display lists `OGLSTCLUD/OGLSTEXPL/OGLSTWEPN FALSE` | 0 | 0 |
+| Anti-aliasing `ANTIALIAS TRUE` (no multisample visual on HP) | 0 | 0 |
+| Window 640x480 | +30% | +35% |
+| Window 800x600 | +16% | +18% |
+| Window 1024x768 | -5% | -5% |
+| Window 1200x900 | -19% | -18% |
+
+Sets of settings:
+
+| Set | Runway | Air |
+|---|---|---|
+| Fast mode | 17.6 | 42.5 |
+| Recommended: fast + GDTEXTURE, RLTEXTURE, CLOUDTYPE SOLID, TRANSPARE | 17.2 | 40.7 |
+| Recommended, window 800x600 | 20.0 | 46.9 |
+| Fastest: fast + SIMPLEHUD, DRAWCLOUD FALSE | 18.8 | 42.9 |
+| Balanced: recommended + AIRLVODTL 1, DRAWORDIN | 16.9 | 37.5 |
+| Pretty: balanced + HRIZNGRAD, DRWSHADOW | 15.0 | 31.7 |
+| The user's flight.cfg (fast + fog, horizon gradient, ground texture) | 15.7 | 35.4 |
+| Detailed mode (`SetDetailedMode`) | 5.1 | 9.5 |
+
+Smoke (demo, 3 runs each, random scenes): too noisy to rank. Means: no smoke
+46.9, circle 52.1, towel (fast default) 36.3, particle 35.8, solid 34.6,
+noodle 27.3 fps. Only noodle is clearly slow. A fixed smoke test needs a key
+for `FSBTF_SMOKE` (no default key; it is held down).
+
+Why the runway is slower than the air: per frame 429 glCallList (16 ms) and
+45% of CPU in the driver's word copies (`L$0copy_eight_words`): vertex data to
+the card. Vertex arrays in place of display lists in
+`ysglbuffermanager_gl1.cpp` were tried: no change (17.9 / 42.7). Reverted.
+
 ## Changes made (commit 6b73882)
 
 1. `YSFLIGHT_DEFAULT_FAST_GRAPHICS` (set in `hpux11.mk`): `FsFlightConfig::SetDefault()`
@@ -32,6 +90,9 @@ Menu: CPU use about 30% before, 8% after (title picture cache).
    (bilinear, double math for each pixel, integer division): about 0.3 s a redraw.
    The cache key: pixel pointer, sizes, and a sum of 512 bytes of the picture.
 3. `hpux/ysprof.c`: profiler and fps counter, see "How to measure".
+4. Later (ysce_public 83aa91f): with `ANTIALIAS TRUE` (detailed mode sets it)
+   the game asked only for a multisample visual; HP's GLX has none, so the
+   game quit after "Chose visual.". Now it falls back to a plain visual.
 
 ## What costs (found with the profiler)
 
@@ -88,7 +149,8 @@ of loops that run for each pixel or vertex.
    (one each 8 s) probably does not show. Use the GL1 cache key there.
 2. Particles in detailed mode: fewer or smaller sprites (fill is the limit).
 3. `ysce_public/src/ysglcpp/src/gl1/ysglbuffermanager_gl1.cpp` puts all shells in
-   display lists. Try immediate mode or vertex arrays (lists were slower in glinfo).
+   display lists. Vertex arrays were tried in the game: no change (see the
+   settings benchmark). glinfo's numbers do not hold for the game's load.
 4. Compiler: `-O2` now. `-O3` or `-mschedule=8000` not tried (driver-bound;
    a full build takes about 40 minutes).
 5. PNG decode, byte by byte: about 0.3 s a title picture (`yspng.cpp`).
@@ -126,6 +188,9 @@ Each dump has all samples since the start, so `-b` takes the later part.
 
 fps: `YSFPS=1` writes "YSFPS n fps, n% in swap" to stderr each 5 s.
 `YSFPS=2` also writes the count and time of some GL calls a frame.
+`hpux/tools/bench.sh LIST RESULTS` runs a list of settings in fixed scenes
+(runway, air) or the demo, and keeps the user's config (see the file). It needs
+`hpux/tools/xkey.c` (sends the start key to the game window) in /tmp.
 `hpux/tools/runfps.sh CFG SECONDS [WID HEI]` runs the demo with a test
 flight.cfg (keys as `FsFlightConfig::Save` writes them) and prints the mean.
 

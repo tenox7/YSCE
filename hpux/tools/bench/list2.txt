@@ -1,0 +1,24 @@
+smk_towel|demo|-|-
+smk_null|demo|SMOKETYPE NULL|-
+smk_solid|demo|SMOKETYPE SOLID|-
+smk_noodle|demo|SMOKETYPE NOODLE|-
+smk_circle|demo|SMOKETYPE CIRCLE|-
+smk_partcl|demo|SMOKETYPE PARTICLE|-
+smk_trsp|demo|TRSPSMOKE TRUE|-
+fire_partcl|demo|FIREPRTCL TRUE;FLRPARTCL TRUE|-
+smk_towel|demo|-|-
+smk_null|demo|SMOKETYPE NULL|-
+smk_solid|demo|SMOKETYPE SOLID|-
+smk_noodle|demo|SMOKETYPE NOODLE|-
+smk_circle|demo|SMOKETYPE CIRCLE|-
+smk_partcl|demo|SMOKETYPE PARTICLE|-
+smk_trsp|demo|TRSPSMOKE TRUE|-
+fire_partcl|demo|FIREPRTCL TRUE;FLRPARTCL TRUE|-
+smk_towel|demo|-|-
+smk_null|demo|SMOKETYPE NULL|-
+smk_solid|demo|SMOKETYPE SOLID|-
+smk_noodle|demo|SMOKETYPE NOODLE|-
+smk_circle|demo|SMOKETYPE CIRCLE|-
+smk_partcl|demo|SMOKETYPE PARTICLE|-
+smk_trsp|demo|TRSPSMOKE TRUE|-
+fire_partcl|demo|FIREPRTCL TRUE;FLRPARTCL TRUE|-

@@ -1,0 +1,52 @@
+fast|ground|-|-
+user|ground|@/mnt/ysce-hp/bench/user.cfg|-
+detailed|ground|@/mnt/ysce-hp/bench/detailed.cfg|-
+hgrad|ground|HRIZNGRAD TRUE|-
+fog|ground|DRAWFOG__ TRUE|-
+fog5km|ground|DRAWFOG__ TRUE;VISIBILIT 5000m|-
+gtex|ground|GDTEXTURE TRUE|-
+rltex|ground|RLTEXTURE TRUE|-
+shadow|ground|DRWSHADOW TRUE|-
+nocloud|ground|DRAWCLOUD FALSE|-
+cloudsolid|ground|CLOUDTYPE SOLID|-
+cloudpart|ground|CLOUDTYPE PARTICLE|-
+zbuf2|ground|ZBUFFQUAL 2|-
+airlod1|ground|AIRLVODTL 1|-
+airlod0|ground|AIRLVODTL 0|-
+gndlod2|ground|GNDLVODTL 2|-
+hudonly|ground|NOINSTPNL TRUE|-
+simplehud|ground|SIMPLEHUD TRUE|-
+nodlist|ground|OGLSTCLUD FALSE;OGLSTEXPL FALSE;OGLSTWEPN FALSE|-
+ordin|ground|DRAWORDIN TRUE|-
+transp|ground|TRANSPARE TRUE|-
+win640|ground|-|640x480
+win800|ground|-|800x600
+win1024|ground|-|1024x768
+win1200|ground|-|1200x900
+fast2|ground|-|-
+fast|air|-|-
+user|air|@/mnt/ysce-hp/bench/user.cfg|-
+detailed|air|@/mnt/ysce-hp/bench/detailed.cfg|-
+hgrad|air|HRIZNGRAD TRUE|-
+fog|air|DRAWFOG__ TRUE|-
+fog5km|air|DRAWFOG__ TRUE;VISIBILIT 5000m|-
+gtex|air|GDTEXTURE TRUE|-
+rltex|air|RLTEXTURE TRUE|-
+shadow|air|DRWSHADOW TRUE|-
+nocloud|air|DRAWCLOUD FALSE|-
+cloudsolid|air|CLOUDTYPE SOLID|-
+cloudpart|air|CLOUDTYPE PARTICLE|-
+zbuf2|air|ZBUFFQUAL 2|-
+airlod1|air|AIRLVODTL 1|-
+airlod0|air|AIRLVODTL 0|-
+gndlod2|air|GNDLVODTL 2|-
+hudonly|air|NOINSTPNL TRUE|-
+simplehud|air|SIMPLEHUD TRUE|-
+nodlist|air|OGLSTCLUD FALSE;OGLSTEXPL FALSE;OGLSTWEPN FALSE|-
+ordin|air|DRAWORDIN TRUE|-
+transp|air|TRANSPARE TRUE|-
+win640|air|-|640x480
+win800|air|-|800x600
+win1024|air|-|1024x768
+win1200|air|-|1200x900
+fast2|air|-|-

@@ -1,0 +1,34 @@
+detailed|ground|@/mnt/ysce-hp/bench/detailed.cfg|-
+aa|ground|ANTIALIAS TRUE|-
+balanced|ground|GDTEXTURE TRUE;RLTEXTURE TRUE;CLOUDTYPE SOLID;AIRLVODTL 1;DRAWORDIN TRUE;TRANSPARE TRUE|-
+fastest|ground|SIMPLEHUD TRUE;DRAWCLOUD FALSE|-
+pretty|ground|GDTEXTURE TRUE;RLTEXTURE TRUE;CLOUDTYPE SOLID;AIRLVODTL 1;DRAWORDIN TRUE;TRANSPARE TRUE;HRIZNGRAD TRUE;DRWSHADOW TRUE|-
+detailed|air|@/mnt/ysce-hp/bench/detailed.cfg|-
+aa|air|ANTIALIAS TRUE|-
+balanced|air|GDTEXTURE TRUE;RLTEXTURE TRUE;CLOUDTYPE SOLID;AIRLVODTL 1;DRAWORDIN TRUE;TRANSPARE TRUE|-
+fastest|air|SIMPLEHUD TRUE;DRAWCLOUD FALSE|-
+pretty|air|GDTEXTURE TRUE;RLTEXTURE TRUE;CLOUDTYPE SOLID;AIRLVODTL 1;DRAWORDIN TRUE;TRANSPARE TRUE;HRIZNGRAD TRUE;DRWSHADOW TRUE|-
+smk_towel|demo|-|-
+smk_null|demo|SMOKETYPE NULL|-
+smk_solid|demo|SMOKETYPE SOLID|-
+smk_noodle|demo|SMOKETYPE NOODLE|-
+smk_circle|demo|SMOKETYPE CIRCLE|-
+smk_partcl|demo|SMOKETYPE PARTICLE|-
+smk_trsp|demo|TRSPSMOKE TRUE|-
+fire_partcl|demo|FIREPRTCL TRUE;FLRPARTCL TRUE|-
+smk_towel|demo|-|-
+smk_null|demo|SMOKETYPE NULL|-
+smk_solid|demo|SMOKETYPE SOLID|-
+smk_noodle|demo|SMOKETYPE NOODLE|-
+smk_circle|demo|SMOKETYPE CIRCLE|-
+smk_partcl|demo|SMOKETYPE PARTICLE|-
+smk_trsp|demo|TRSPSMOKE TRUE|-
+fire_partcl|demo|FIREPRTCL TRUE;FLRPARTCL TRUE|-
+smk_towel|demo|-|-
+smk_null|demo|SMOKETYPE NULL|-
+smk_solid|demo|SMOKETYPE SOLID|-
+smk_noodle|demo|SMOKETYPE NOODLE|-
+smk_circle|demo|SMOKETYPE CIRCLE|-
+smk_partcl|demo|SMOKETYPE PARTICLE|-
+smk_trsp|demo|TRSPSMOKE TRUE|-
+fire_partcl|demo|FIREPRTCL TRUE;FLRPARTCL TRUE|-
