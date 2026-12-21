@@ -230,6 +230,10 @@ Card test: build `hpux/tools/glinfo.c` (command in the file).
   Test: `/Volumes/tmp/ysce-hp/t/textbits.c` prints the text both ways.
   Look for the same bug in other code that reads XImage data by hand.
   Test: `/Volumes/tmp/ysce-hp/t/fontset.c`.
+- GL_HP_visibility_test works for occlusion culling (example:
+  /opt/graphics/OpenGL/demos/occlusion_cull/ocComplex.c). The ClassiCube
+  port on this HP hid 137 of 270 chunks: 10 -> 15 fps; the test cost about
+  13 ms a frame for ~200 boxes. Not tried in YSFlight.
 - OpenGL 1.1 here has only power-of-two textures: glTexImage2D with another
   size fails. The live map cache (GL1 `FsCopyWindowRectToTexture`) blinked
   for this; it now uses the next power of two (6aba1de).
