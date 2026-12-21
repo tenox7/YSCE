@@ -2,8 +2,9 @@
 # /usr/local/pa20_64, HP's OpenGL in /opt/graphics/OpenGL, X11R6 in /usr.
 # HPOGL_SUPPRESS_FAST_API: gl.h leaves out glHpInt.h (HP cc's fast calls).
 # ysgthreadcompat.h: std::thread and friends on pthreads (this libstdc++ has none).
-# YSFLIGHT_DEFAULT_FAST_GRAPHICS: the first config is the fast mode (the card
-# limits the frame rate: detailed 9 fps, fast 33 fps in the demo at 960x720).
+# YSFLIGHT_DEFAULT_FAST_GRAPHICS: the first config is the fast mode plus the
+# settings that cost almost nothing (the card limits the frame rate: detailed
+# 9 fps, fast 33 fps in the demo at 960x720; see PERF.md).
 
 G        = /usr/local/pa20_64/bin
 CXX      = $(G)/g++

@@ -84,7 +84,10 @@ the card. Vertex arrays in place of display lists in
 ## Changes made (commit 6b73882)
 
 1. `YSFLIGHT_DEFAULT_FAST_GRAPHICS` (set in `hpux11.mk`): `FsFlightConfig::SetDefault()`
-   calls `SetFastMode()`. A saved flight.cfg still wins. Config dialog can select detailed.
+   calls `SetFastMode()`, then turns on ground texture, runway light texture,
+   solid clouds and transparency (the recommended set of the settings benchmark:
+   17.1 fps on the runway, 40.2 in the air). A saved flight.cfg still wins.
+   Config dialog can select detailed.
 2. GL1 `FsDrawTitleBmp` (`src/graphics/gl/fsopengl.cpp`) keeps the scaled title
    picture. Before, each menu redraw scaled it again with `YsBitmap::ScaleCopy`
    (bilinear, double math for each pixel, integer division): about 0.3 s a redraw.

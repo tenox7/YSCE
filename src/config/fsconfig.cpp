@@ -100,9 +100,15 @@ void FsFlightConfig::SetDefault(void)
 	dayTime=0.0;   // Day/night cycle start time (radian).  0 = noon, PI = midnight.
 
 #ifdef YSFLIGHT_DEFAULT_FAST_GRAPHICS
-	// Builds for slow graphics (HP-UX workstations) start in the fast mode.
+	// Builds for slow graphics (HP-UX workstations) start in the fast mode,
+	// plus the settings that cost almost nothing there (hpux/PERF.md, settings
+	// benchmark: -2% on the runway, -4% in the air).
 	// The user can still select the detailed mode in the config dialog.
 	SetFastMode();
+	useOpenGlGroundTexture=YSTRUE;
+	useOpenGlRunwayLightTexture=YSTRUE;
+	cloudType=FSCLOUDSOLID;
+	drawTransparency=YSTRUE;
 #endif
 }
 
