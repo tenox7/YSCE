@@ -230,5 +230,8 @@ Card test: build `hpux/tools/glinfo.c` (command in the file).
   Test: `/Volumes/tmp/ysce-hp/t/textbits.c` prints the text both ways.
   Look for the same bug in other code that reads XImage data by hand.
   Test: `/Volumes/tmp/ysce-hp/t/fontset.c`.
+- OpenGL 1.1 here has only power-of-two textures: glTexImage2D with another
+  size fails. The live map cache (GL1 `FsCopyWindowRectToTexture`) blinked
+  for this; it now uses the next power of two (6aba1de).
 - The user uses the HP console: do not kill or start the game there without asking.
 - Do not run `find /` on the HP: it is slow, and the user does not want it.
